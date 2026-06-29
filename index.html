@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopify Theme — プロジェクト構造 Wiki</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  :root {
+    --bg: #0d0f14; --surface: #161922; --surface2: #1e2330; --border: #2a3045;
+    --accent: #5b8def; --accent2: #3dd68c; --accent3: #f5a623; --text: #e2e8f0; --muted: #7a8499;
+    --tag-liquid: #ff6b6b; --tag-css: #4ecdc4; --tag-js: #ffe66d; --tag-json: #a29bfe; --tag-sh: #f5a623;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; min-height: 100vh; }
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: 270px; min-width: 270px; background: var(--surface); border-right: 1px solid var(--border); padding: 24px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .sidebar-logo { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .sidebar-logo .badge { background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; letter-spacing: 1px; text-transform: uppercase; display: inline-block; margin-bottom: 6px; }
+  .sidebar-logo h1 { font-size: 15px; font-weight: 700; }
+  .sidebar-logo p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .nav-group { margin-bottom: 4px; }
+  .nav-group-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); padding: 8px 20px 4px; }
+  .nav-item { display: block; padding: 7px 20px; font-size: 13px; color: var(--muted); text-decoration: none; cursor: pointer; border-left: 3px solid transparent; transition: all 0.15s; }
+  .nav-item:hover, .nav-item.active { color: var(--text); background: var(--surface2); border-left-color: var(--accent); }
+  .nav-item .icon { margin-right: 8px; opacity: 0.7; }
+  .main { flex: 1; padding: 40px 48px; max-width: 1000px; overflow-x: hidden; }
+  .page-header { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 36px; }
+  .page-header .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .page-header h2 { font-size: 26px; font-weight: 700; }
+  .page-header p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .section { margin-bottom: 48px; }
+  .section h3 { font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .section h3::before { content: ''; display: inline-block; width: 4px; height: 18px; background: var(--accent); border-radius: 2px; }
+  .mermaid-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; overflow-x: auto; margin-bottom: 16px; }
+  .mermaid { display: flex; justify-content: center; }
+  .component-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 4px; }
+  .component-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; transition: border-color 0.2s, transform 0.15s; }
+  .component-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .component-card .name { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: var(--accent2); margin-bottom: 5px; word-break: break-all; }
+  .component-card .desc { font-size: 12px; color: var(--muted); }
+  .component-card .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .tag.liquid { background: rgba(255,107,107,0.15); color: var(--tag-liquid); }
+  .tag.css { background: rgba(78,205,196,0.15); color: var(--tag-css); }
+  .tag.js { background: rgba(255,230,109,0.15); color: var(--tag-js); }
+  .tag.json { background: rgba(162,155,254,0.15); color: var(--tag-json); }
+  .tag.sh { background: rgba(245,166,35,0.15); color: var(--tag-sh); }
+  .tag.abi { background: rgba(91,141,239,0.15); color: var(--accent); }
+  .file-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .file-table th { text-align: left; padding: 10px 14px; background: var(--surface2); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); }
+  .file-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .file-table tr:hover td { background: var(--surface2); }
+  .file-table .filename { font-family: 'JetBrains Mono', monospace; color: var(--accent2); font-size: 12px; }
+  .info-box { background: rgba(91,141,239,0.08); border: 1px solid rgba(91,141,239,0.25); border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #a8bde8; margin-bottom: 16px; }
+  .info-box strong { color: var(--accent); }
+  .warn-box { background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.25); border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #d4a84b; margin-bottom: 16px; }
+  .warn-box strong { color: var(--accent3); }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: var(--surface2); padding: 1px 6px; border-radius: 4px; color: var(--accent2); }
+  .page { display: none; }
+  .page.active { display: block; }
+  .prefix-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .prefix-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid; }
+  .badge-blue { background: rgba(91,141,239,0.1); border-color: rgba(91,141,239,0.3); color: #5b8def; }
+  .badge-green { background: rgba(61,214,140,0.1); border-color: rgba(61,214,140,0.3); color: #3dd68c; }
+  .badge-orange { background: rgba(245,166,35,0.1); border-color: rgba(245,166,35,0.3); color: #f5a623; }
+  .section-divider { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .component-card.has-detail { cursor: pointer; }
+  .component-card.has-detail:hover { border-color: var(--accent); background: var(--surface2); }
+  .component-card.has-detail .detail-hint { font-size: 10px; color: var(--accent); margin-top: 8px; opacity: 0.8; }
+  .snippet-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 1000; align-items: center; justify-content: center; }
+  .snippet-modal-overlay.open { display: flex; }
+  .snippet-modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; padding: 36px 40px; position: relative; }
+  .snippet-modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; }
+  .snippet-modal-close:hover { color: var(--text); }
+  .snippet-modal h2 { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--accent2); margin-bottom: 6px; }
+  .snippet-modal .modal-desc { font-size: 13px; color: var(--muted); margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .snippet-modal h3 { font-size: 13px; font-weight: 700; color: var(--text); margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); letter-spacing: 0.5px; text-transform: uppercase; }
+  .arg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .arg-table th { text-align: left; padding: 8px 12px; background: var(--surface2); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); }
+  .arg-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.6; }
+  .arg-table tr:last-child td { border-bottom: none; }
+  .arg-table tr:hover td { background: var(--surface2); }
+  .arg-name { font-family: 'JetBrains Mono', monospace; color: var(--accent2); font-size: 12px; }
+  .arg-req { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .req { background: rgba(255,107,107,0.15); color: #ff6b6b; }
+  .opt { background: rgba(122,132,153,0.15); color: var(--muted); }
+  .code-block { background: #0a0c10; border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #a8d8a8; line-height: 1.8; overflow-x: auto; white-space: pre; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <span class="badge">Wiki</span>
+      <h1>Shopify Theme (abi)</h1>
+      <p>プロジェクト構造ドキュメント</p>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">運用ファイル</div>
+      <a class="nav-item" onclick="show('scripts',this)"><span class="icon">⚡</span>デプロイ・管理スクリプト使用時の注意点</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">ビルド環境 (files/)</div>
+      <a class="nav-item" onclick="show('build_overview',this)"><span class="icon">🔧</span>ビルド構成・概要</a>
+      <a class="nav-item" onclick="show('sass',this)"><span class="icon">🎨</span>Sass 構成</a>
+      <a class="nav-item" onclick="show('js_src',this)"><span class="icon">⚙️</span>JS ソース</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">テーマ本体 (html/)</div>
+      <a class="nav-item" onclick="show('header_footer',this)"><span class="icon">🏠</span>ヘッダー・フッター修正に関して</a>
+      <a class="nav-item" onclick="show('sections',this)"><span class="icon">🧩</span>Sections</a>
+      <a class="nav-item" onclick="show('snippets',this)"><span class="icon">✂️</span>Snippets</a>
+      <a class="nav-item" onclick="show('layout',this)"><span class="icon">🖼️</span>Layout / Templates</a>
+      <a class="nav-item" onclick="show('assets',this)"><span class="icon">🎨</span>Assetsに関して</a>
+      <div class="nav-group-label">Tips</div>
+      <a class="nav-item" onclick="show('tip_render',this)"><span class="icon">💡</span>render と section の違い</a>
+      <a class="nav-item" onclick="show('tip_assign',this)"><span class="icon">💡</span>assign は上書きされる</a>
+      <a class="nav-item" onclick="show('tip_url',this)"><span class="icon">💡</span>asset_url と file_url の違い</a>
+      <a class="nav-item" onclick="show('tip_whitespace',this)"><span class="icon">💡</span>whitespace control</a>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ④ Sections -->
+    <div id="sections" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / テーマ本体 / Sections</div>
+        <h2>🧩 Sections 一覧</h2>
+        <p>html/sections/ に格納。すべて <code>abi-</code> プレフィックスで命名されています。</p>
+      </div>
+      <div class="info-box">💡 <code>abi-sections__</code> は汎用セクション（どのページにも使える）、<code>abi-templates__</code> はページ種別専用のセクションです。</div>
+
+      <div class="section">
+        <div class="section-divider">abi-sections__ — 汎用コンテンツセクション</div>
+        <div class="component-grid">
+          <div class="component-card"><div class="name">abi-sections__banner1〜3.liquid</div><div class="desc">バナーセクション（3バリエーション）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__blog1〜6.liquid</div><div class="desc">ブログ一覧表示（6バリエーション）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__blog_article1〜2.liquid</div><div class="desc">ブログ記事詳細用セクション</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__collection1〜7.liquid</div><div class="desc">コレクション表示（7バリエーション）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__contents1〜10.liquid</div><div class="desc">汎用コンテンツブロック（10バリエーション）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__faq1.liquid<br>abi-sections__faq_anc.liquid</div><div class="desc">FAQ セクション（アンカーリンク対応版あり）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__gallery1〜2.liquid</div><div class="desc">ギャラリー表示</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__guide_normal/point/step.liquid</div><div class="desc">ガイド表示（通常・ポイント・ステップ形式）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__html1〜2.liquid</div><div class="desc">任意 HTML 埋め込みセクション</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__linklist1〜6.liquid</div><div class="desc">リンクリスト（6バリエーション）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__mainimg1.liquid</div><div class="desc">メインビジュアル画像</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__news1〜3.liquid</div><div class="desc">お知らせ・新着情報（3バリエーション）</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__newsletter1.liquid</div><div class="desc">メルマガ登録フォーム</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__search1.liquid</div><div class="desc">検索ボックスセクション</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__store_info1.liquid</div><div class="desc">店舗情報表示</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__table_col.liquid</div><div class="desc">テーブル（列）レイアウト</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__concept1.liquid</div><div class="desc">コンセプト紹介セクション</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-sections__media_published1.liquid</div><div class="desc">掲載メディア一覧</div><div class="tags"><span class="tag abi">abi-sections</span></div></div>
+          <div class="component-card"><div class="name">abi-original_sections__splide_slider.liquid<br>abi-original_sections__swiper_slider.liquid</div><div class="desc">Splide / Swiper スライダー（独自拡張）</div><div class="tags"><span class="tag abi">original</span></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-divider">abi-templates__ — ページ種別専用セクション</div>
+        <div class="component-grid">
+          <div class="component-card"><div class="name">abi-templates__header__standard1/2.liquid<br>abi-templates__header__simplestylish.liquid</div><div class="desc">ヘッダーバリエーション（スタイル別）</div><div class="tags"><span class="tag abi">header</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__footer__standard1〜3.liquid<br>abi-templates__footer__simplestylish.liquid</div><div class="desc">フッターバリエーション（スタイル別）</div><div class="tags"><span class="tag abi">footer</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__cart-template.liquid<br>abi-templates__cart-template_footer.liquid<br>abi-templates__cart-main_attention.liquid</div><div class="desc">カートページ一式</div><div class="tags"><span class="tag abi">cart</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__product_templates.liquid<br>abi-templates__product_editor.liquid<br>abi-templates__product_recommendations.liquid<br>abi-templates__product_metaobject.liquid</div><div class="desc">商品詳細ページ一式</div><div class="tags"><span class="tag abi">product</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__collections.liquid<br>abi-templates__collection_list.liquid</div><div class="desc">コレクション・コレクション一覧</div><div class="tags"><span class="tag abi">collection</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__customers_account.liquid<br>abi-templates__customers_login.liquid 等</div><div class="desc">アカウント系ページ一式</div><div class="tags"><span class="tag abi">customers</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__article_single/multiple.liquid<br>abi-templates__article_relation.liquid<br>abi-templates__article_product_list.liquid</div><div class="desc">ブログ記事ページ一式（関連記事・商品リストあり）</div><div class="tags"><span class="tag abi">article</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__blog_single/multiple.liquid</div><div class="desc">ブログ一覧ページ</div><div class="tags"><span class="tag abi">blog</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__pages_contact.liquid<br>abi-templates__pages_editor.liquid<br>abi-templates__pages_error.liquid<br>abi-templates__pages_guide_linklist.liquid</div><div class="desc">固定ページ種別一式</div><div class="tags"><span class="tag abi">pages</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__modal_menu1.liquid<br>abi-templates__modal_search.liquid<br>abi-templates__modal_collection_list1〜2.liquid<br>abi-templates__modal_simplestylish.liquid</div><div class="desc">モーダル（メニュー・検索・コレクション）</div><div class="tags"><span class="tag abi">modal</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__followmenu.liquid</div><div class="desc">固定追従メニュー</div><div class="tags"><span class="tag abi">nav</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__search.liquid</div><div class="desc">検索結果ページ</div><div class="tags"><span class="tag abi">search</span></div></div>
+          <div class="component-card"><div class="name">abi-templates__lower_mainimg.liquid<br>abi-templates__lower_mainimg2.liquid</div><div class="desc">下層ページ用メインビジュアル</div><div class="tags"><span class="tag abi">visual</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑤ Snippets -->
+    <div id="snippets" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / テーマ本体 / Snippets</div>
+        <h2>✂️ Snippets 一覧</h2>
+        <p>html/snippets/ に格納。<code>{% render 'スニペット名' %}</code> で呼び出します。</p>
+      </div>
+      <div class="info-box">💡 <strong>abi-component__</strong>（UIパーツ）、<strong>abi-variable__</strong>（変数ヘルパー）、<strong>abi-icon-</strong>（SVGアイコン）の3系統が中心です。</div>
+
+      <div class="section">
+        <div class="section-divider">abi-component__ — UI コンポーネント</div>
+        <div class="component-grid">
+          <div class="component-card has-detail" onclick="openModal('component__blog')"><div class="name">abi-component__blog.liquid<br>abi-component__blog_tags.liquid<br>abi-component__blog_tags_cross_search.liquid</div><div class="desc">ブログ表示・タグ・クロス検索</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__bredcrumb')"><div class="name">abi-component__bredcrumb.liquid</div><div class="desc">パンくずリスト</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__collections_list')"><div class="name">abi-component__collections_list.liquid</div><div class="desc">コレクション一覧</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__contact_form')"><div class="name">abi-component__contact_form_*.liquid</div><div class="desc">お問い合わせフォーム部品（チェックボックス・ラジオ・必須など）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__img')"><div class="name">abi-component__img.liquid</div><div class="desc">画像出力（レスポンシブ対応）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__language_switcher')"><div class="name">abi-component__language-switcher.liquid</div><div class="desc">言語切り替え UI</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__linklist')"><div class="name">abi-component__linklist_*.liquid</div><div class="desc">リンクリスト（linklist / list / list_items）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__metaobject_richtext')"><div class="name">abi-component__metaobject_richtext*.liquid</div><div class="desc">メタオブジェクトのリッチテキスト（インライン・リンク対応）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__pagination')"><div class="name">abi-component__pagination.liquid</div><div class="desc">ページネーション</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__product_price')"><div class="name">abi-component__product-price.liquid</div><div class="desc">商品価格表示（セール対応）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__slider')"><div class="name">abi-component__slider.liquid<br>abi-component__splide.liquid<br>abi-component__swiper.liquid</div><div class="desc">スライダー汎用ラッパー（Splide / Swiper 両対応）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__sns')"><div class="name">abi-component__sns.liquid<br>abi-component__social-sharing.liquid</div><div class="desc">SNS リンク・シェアボタン</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__store_logo')"><div class="name">abi-component__store_logo.liquid</div><div class="desc">ショップロゴ出力</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__text_title')"><div class="name">abi-component__text.liquid<br>abi-component__title.liquid<br>abi-component__title__lower.liquid<br>abi-component__title__main.liquid</div><div class="desc">テキスト・タイトル出力ヘルパー</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__yprox')"><div class="name">abi-component__yprox-search-form.liquid</div><div class="desc">Yprox 検索フォーム統合</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__pages_contact')"><div class="name">abi-component__pages_contact.liquid</div><div class="desc">お問い合わせページコンポーネント</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__form_status')"><div class="name">abi-component__form-status.liquid<br>abi-component__agree_text.liquid</div><div class="desc">フォームステータス・同意テキスト</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__structured_data')"><div class="name">abi-component__article_structured_data.liquid</div><div class="desc">記事ページの構造化データ（JSON-LD）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+          <div class="component-card has-detail" onclick="openModal('component__link')"><div class="name">abi-component__link.liquid</div><div class="desc">リンク出力（外部リンク判定付き）</div><div class="detail-hint">▶ 詳細を見る</div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-divider">abi-variable__ — 変数・クラス生成ヘルパー</div>
+        <div class="info-box">💡 セクションの schema 設定値から CSS クラスや変数を生成するためのヘルパースニペット群です。</div>
+        <div class="component-grid">
+          <div class="component-card"><div class="name">abi-variable__2col_*.liquid</div><div class="desc">2カラムレイアウトの幅・方向・フラグ制御（PC/タブ/SP別）</div></div>
+          <div class="component-card"><div class="name">abi-variable__background.liquid<br>abi-variable__background_opacity.liquid</div><div class="desc">背景色・背景透明度クラス</div></div>
+          <div class="component-card"><div class="name">abi-variable__border.liquid</div><div class="desc">ボーダー設定クラス</div></div>
+          <div class="component-card"><div class="name">abi-variable__column.liquid</div><div class="desc">カラム数クラス生成</div></div>
+          <div class="component-card"><div class="name">abi-variable__font_style.liquid</div><div class="desc">フォントスタイル（太さ・斜体等）</div></div>
+          <div class="component-card"><div class="name">abi-variable__margin_top.liquid<br>abi-variable__margin_side.liquid<br>abi-variable__padding.liquid</div><div class="desc">余白クラス（上・左右・内側）</div></div>
+          <div class="component-card"><div class="name">abi-variable__max_width.liquid</div><div class="desc">最大幅クラス</div></div>
+          <div class="component-card"><div class="name">abi-variable__text_align.liquid<br>abi-variable__text_color.liquid<br>abi-variable__text_shadow.liquid</div><div class="desc">テキスト揃え・色・シャドウ</div></div>
+          <div class="component-card"><div class="name">abi-variable__color_invert.liquid</div><div class="desc">色反転クラス</div></div>
+          <div class="component-card"><div class="name">abi-variable__slider.liquid</div><div class="desc">スライダー設定変数</div></div>
+          <div class="component-card"><div class="name">abi-variable__unique_class.liquid<br>abi-variable__unique_id.liquid</div><div class="desc">セクション固有クラス・ID 生成</div></div>
+          <div class="component-card"><div class="name">abi-variable__scroll.liquid</div><div class="desc">スクロールアニメーション設定</div></div>
+          <div class="component-card"><div class="name">abi-variable__global_age_verification.liquid<br>abi-variable__global_calendar.liquid</div><div class="desc">年齢確認・カレンダーグローバル設定</div></div>
+          <div class="component-card"><div class="name">abi-variable__img_exist_sp.liquid<br>abi-variable__img_original.liquid<br>abi-variable__collection_list_img.liquid<br>abi-variable__collection_list_bg_img.liquid</div><div class="desc">画像・コレクション画像 制御変数</div></div>
+          <div class="component-card"><div class="name">abi-variable__anchor_link.liquid<br>abi-variable__link_outarea.liquid<br>abi-variable__outlink.liquid</div><div class="desc">リンク制御（アンカー・外部リンク）</div></div>
+          <div class="component-card"><div class="name">abi-variable__outside_html_tag.liquid<br>abi-variable__blocks_title_tags.liquid</div><div class="desc">HTML タグ制御（見出しレベル等）</div></div>
+          <div class="component-card"><div class="name">abi-variable__metaobject_change_type.liquid<br>abi-variable__article_relation.liquid</div><div class="desc">メタオブジェクト型変換・記事関連設定</div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-divider">abi-icon- — SVG アイコン</div>
+        <div class="component-grid">
+          <div class="component-card"><div class="name">abi-icon-cart.liquid / cart2 / cart3<br>abi-icon-bag.liquid</div><div class="desc">カート・バッグアイコン（3バリエーション）</div></div>
+          <div class="component-card"><div class="name">abi-icon-search.liquid / search2</div><div class="desc">検索アイコン</div></div>
+          <div class="component-card"><div class="name">abi-icon-menu.liquid / menu2</div><div class="desc">ハンバーガーメニューアイコン</div></div>
+          <div class="component-card"><div class="name">abi-icon-login.liquid / login2 / login3<br>abi-icon-logout.liquid / logout2<br>abi-icon-parson.liquid / parson2</div><div class="desc">ログイン・ユーザーアイコン系</div></div>
+          <div class="component-card"><div class="name">abi-icon-mail.liquid / mail2</div><div class="desc">メールアイコン</div></div>
+          <div class="component-card"><div class="name">abi-icon-close.liquid<br>abi-icon-x.liquid</div><div class="desc">閉じるアイコン</div></div>
+          <div class="component-card"><div class="name">abi-icon-tel.liquid<br>abi-icon-access_map.liquid<br>abi-icon-access_pin.liquid</div><div class="desc">電話・地図・ピンアイコン</div></div>
+          <div class="component-card"><div class="name">abi-icon-pdf.liquid<br>abi-icon-outlink.liquid<br>abi-icon-copy.liquid<br>abi-icon-finger.liquid</div><div class="desc">PDF・外部リンク・コピー・タップアイコン</div></div>
+          <div class="component-card"><div class="name">abi-icon-product_grid.liquid<br>abi-icon-product_list.liquid</div><div class="desc">商品表示切替アイコン（グリッド/リスト）</div></div>
+          <div class="component-card"><div class="name">abi-icon-info.liquid / info2<br>abi-icon_error.liquid<br>abi-icon_success.liquid</div><div class="desc">情報・エラー・成功アイコン</div></div>
+          <div class="component-card"><div class="name">abi-icon-track.liquid</div><div class="desc">配送追跡アイコン</div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-divider">abi-templates__ スニペット / その他</div>
+        <div class="component-grid">
+          <div class="component-card"><div class="name">abi-header.liquid<br>abi-footer.liquid</div><div class="desc">ヘッダー・フッターのメイン呼び出しスニペット</div></div>
+          <div class="component-card"><div class="name">abi-modal.liquid</div><div class="desc">モーダル共通スニペット</div></div>
+          <div class="component-card"><div class="name">abi-style.liquid</div><div class="desc">テーマスタイル変数の出力</div></div>
+          <div class="component-card"><div class="name">abi-font.liquid<br>abi-font_family.liquid</div><div class="desc">フォント設定・フォントファミリー出力</div></div>
+          <div class="component-card"><div class="name">abi-contents_before.liquid<br>abi-contents_after.liquid<br>abi-contents_first_contents.liquid</div><div class="desc">コンテンツ前後・先頭コンテンツ挿入</div></div>
+          <div class="component-card"><div class="name">abi-templates__product.liquid<br>abi-templates__product_img.liquid<br>abi-templates__product_option.liquid<br>abi-templates__product_tags.liquid</div><div class="desc">商品スニペット一式</div></div>
+          <div class="component-card"><div class="name">abi-templates__meta-tags.liquid</div><div class="desc">OGP・メタタグ出力</div></div>
+          <div class="component-card"><div class="name">abi-templates__cart_notification.liquid</div><div class="desc">カート追加通知</div></div>
+          <div class="component-card"><div class="name">abi-templates__fixmenu.liquid<br>abi-templates__faq.liquid</div><div class="desc">固定メニュー・FAQ スニペット</div></div>
+          <div class="component-card"><div class="name">abi-templates__amazon.liquid</div><div class="desc">Amazon Pay 連携スニペット</div></div>
+          <div class="component-card"><div class="name">abi-templates__ie.liquid</div><div class="desc">IE 非対応警告</div></div>
+          <div class="component-card"><div class="name">abi-function__external_link.liquid</div><div class="desc">外部リンク判定ユーティリティ</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ヘッダー・フッター詳細 -->
+    <div id="header_footer" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / テーマ本体 / ヘッダー・フッター</div>
+        <h2>🏠 ヘッダー・フッター修正に関して</h2>
+        <p>全ページ共通のヘッダー・フッターは <code>abi-json__header.json</code> / <code>abi-json__footer.json</code> で管理され、<code>settings.abilive_package__variables</code> の値によって使用テンプレートが切り替わります。</p>
+      </div>
+
+      <div class="section">
+        <h3>全体の呼び出し構造</h3>
+        <div class="info-box">
+          💡 ページ全体の構成は<code>theme.liquid</code> にて行っている。<br>
+          <strong>TDや各参照ファイルの修正などもこちらで行う。</strong><br>
+          <br>
+          ヘッダーは<code>sections 'abi-json__header'</code> のように呼ばれる。<br>
+          JSON ファイルが使用するセクションを定義し、スニペット経由ではなく<strong>直接セクションを指定</strong>しています。</div>
+      </div>
+
+      <div class="section">
+        <h3>abi-json__header.json / abi-json__footer.json の構成</h3>
+        <div class="warn-box">⚠️ これらの JSON ファイルはカスタマイザーで変更が保存されます。<strong>serve 停止前に必ず pull_dev を実行</strong>してローカルに反映させてください。</div>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>type</th><th>登録セクション</th><th>表示順</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="filename">abi-json__header.json</td>
+              <td>header</td>
+              <td class="filename">abi-templates__header__other</td>
+              <td>header のみ</td>
+            </tr>
+            <tr>
+              <td class="filename">abi-json__footer.json</td>
+              <td>footer</td>
+              <td class="filename">abi-templates__footer__recently_viewed<br>abi-templates__footer__other</td>
+              <td>recently_viewed → footer の順</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>abi-header.liquid / abi-footer.liquid — テンプレート切り替えスニペット</h3>
+        <div class="info-box">💡 これらのスニペットは <strong>現在このPJでは直接使われていません</strong>。<code>abi-json__header.json</code> がセクションを直接指定しているためです。テンプレートスタイルを切り替える際の仕組みとして存在しています。</div>
+        <table class="file-table">
+          <thead><tr><th>settings 値</th><th>ヘッダーテンプレート</th><th>フッターテンプレート</th><th>状態</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">standard1</td><td>（未実装）</td><td>（未実装）</td><td>使用不可</td></tr>
+            <tr><td class="filename">standard2</td><td>abi-templates__header__standard2</td><td>abi-templates__footer__standard2</td><td>利用可能</td></tr>
+            <tr><td class="filename">simplestylish</td><td>abi-templates__header__simplestylish<br><small style="color:var(--muted);">トップページのみ _background も追加</small></td><td>abi-templates__footer__simplestylish</td><td>利用可能</td></tr>
+            <tr style="background:rgba(61,214,140,0.05)"><td class="filename">other</td><td>abi-templates__header__other</td><td>abi-templates__footer__other</td><td><strong style="color:#3dd68c;">✅ デフォルトで使用中</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>ヘッダーバリエーション一覧</h3>
+        <div class="component-grid">
+          <div class="component-card" style="border-color:rgba(61,214,140,0.4)">
+            <div class="name">abi-templates__header__other.liquid</div>
+            <div class="desc">現在このPJで使用中のヘッダー。カスタムデザイン版。</div>
+            <div class="tags"><span class="tag abi" style="background:rgba(61,214,140,0.15);color:#3dd68c;">使用中</span></div>
+          </div>
+          <div class="component-card">
+            <div class="name">abi-templates__header__standard1_logo.liquid<br>abi-templates__header__standard1.liquid</div>
+            <div class="desc">スタンダード1（ロゴあり）。standard1 の settings 値で使用。現在は未実装。</div>
+            <div class="tags"><span class="tag liquid">未使用</span></div>
+          </div>
+          <div class="component-card">
+            <div class="name">abi-templates__header__standard2.liquid</div>
+            <div class="desc">スタンダード2。standard2 の settings 値で使用。</div>
+            <div class="tags"><span class="tag liquid">未使用</span></div>
+          </div>
+          <div class="component-card">
+            <div class="name">abi-templates__header__simplestylish.liquid<br>abi-templates__header__simplestylish_background.liquid<br>abi-templates__header__simplestylish_customer.liquid</div>
+            <div class="desc">シンプルスタイリッシュ系。トップページではbackground版も表示。</div>
+            <div class="tags"><span class="tag liquid">未使用</span></div>
+          </div>
+          <div class="component-card">
+            <div class="name">abi-templates__header__other.liquid</div>
+            <div class="desc">その他カスタム用途のヘッダー。</div>
+            <div class="tags"><span class="tag liquid">未使用</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>フッターバリエーション一覧</h3>
+        <div class="warn-box">⚠️ 商品を扱わない場合はabi-templates__footer__recently_viewed.liquidを削除してください。</div>
+        <div class="component-grid">
+          <div class="component-card" style="border-color:rgba(61,214,140,0.4)">
+            <div class="name">abi-templates__footer__other.liquid</div>
+            <div class="desc">現在このPJで使用中のフッター。カスタムデザイン版。</div>
+            <div class="tags"><span class="tag abi" style="background:rgba(61,214,140,0.15);color:#3dd68c;">使用中</span></div>
+          </div>
+          <div class="component-card" style="border-color:rgba(61,214,140,0.4)">
+            <div class="name">abi-templates__footer__recently_viewed.liquid</div>
+            <div class="desc">最近チェックした商品をフッター上部に表示。JSON の order で footer より先に配置。</div>
+            <div class="tags"><span class="tag abi" style="background:rgba(61,214,140,0.15);color:#3dd68c;">使用中</span></div>
+          </div>
+          <div class="component-card">
+            <div class="name">abi-templates__footer__standard1.liquid<br>abi-templates__footer__standard2.liquid<br>abi-templates__footer__standard3.liquid</div>
+            <div class="desc">スタンダード系フッター（3バリエーション）。</div>
+            <div class="tags"><span class="tag liquid">未使用</span></div>
+          </div>
+          <div class="component-card">
+            <div class="name">abi-templates__footer__simplestylish.liquid</div>
+            <div class="desc">シンプルスタイリッシュ系フッター。</div>
+            <div class="tags"><span class="tag liquid">未使用</span></div>
+          </div>
+          <div class="component-card">
+            <div class="name">abi-templates__footer__newsletter2.liquid<br>abi-templates__footer__store_introduction.liquid<br>abi-templates__footer__tel.liquid</div>
+            <div class="desc">フッターの追加パーツ（メルマガ・店舗紹介・電話番号）。必要に応じて JSON に追加できる。</div>
+            <div class="tags"><span class="tag liquid">未使用</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>ヘッダー・フッターを変更する際の注意点</h3>
+        <div class="warn-box">⚠️ <strong>ヘッダー・フッターはすべてのページに影響します。</strong>修正時は必ずバックアップ（mac_shopify_backup.sh）を取ってから作業してください。また、ヘッダー・フッターの担当者はできるだけ1人に絞るとコンフリクトを防げます。</div>
+      </div>
+    </div>
+
+    <!-- ⑥ Layout / Templates -->
+    <div id="layout" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / テーマ本体 / Layout・Templates</div>
+        <h2>🖼️ Layout / Templates</h2>
+        <p>全ページの外枠を定義する <code>theme.liquid</code> と、ページ種別ごとのセクション構成を管理する <code>templates/*.json</code> で構成されます。</p>
+      </div>
+
+      <div class="section">
+        <h3>Layout ファイル一覧</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル名</th><th>説明</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">layout/theme.liquid</td><td>全ページ共通の HTML 骨格。詳細は下記参照。</td></tr>
+            <tr><td class="filename">layout/password.liquid</td><td>公開前パスワードページ専用レイアウト。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>Templates ファイル一覧</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル名</th><th>対応ページ</th><th>備考</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">index.json</td><td>トップページ</td><td></td></tr>
+            <tr><td class="filename">product.json</td><td>商品詳細</td><td></td></tr>
+            <tr><td class="filename">collection.json</td><td>コレクション一覧</td><td></td></tr>
+            <tr><td class="filename">cart.json</td><td>カートページ</td><td></td></tr>
+            <tr><td class="filename">search.json</td><td>検索結果</td><td></td></tr>
+            <tr><td class="filename">blog.json</td><td>ブログ一覧</td><td></td></tr>
+            <tr><td class="filename">blog.single.json</td><td>ブログ一覧（シングル）</td><td>バリエーションテンプレート</td></tr>
+            <tr><td class="filename">article.json</td><td>ブログ記事詳細</td><td></td></tr>
+            <tr><td class="filename">article.single.json</td><td>ブログ記事詳細（シングル）</td><td>バリエーションテンプレート</td></tr>
+            <tr><td class="filename">list-collections.json</td><td>コレクション一覧ページ</td><td></td></tr>
+            <tr><td class="filename">page.json</td><td>汎用固定ページ</td><td></td></tr>
+            <tr><td class="filename">page.contact.json</td><td>お問い合わせページ</td><td></td></tr>
+            <tr><td class="filename">page.faq.json</td><td>FAQ ページ</td><td></td></tr>
+            <tr><td class="filename">page.guide.json</td><td>ガイドページ</td><td></td></tr>
+            <tr><td class="filename">page.email_address_change.json</td><td>メールアドレス変更ページ</td><td></td></tr>
+            <tr><td class="filename">page.withdrawal_form.json</td><td>退会フォームページ</td><td></td></tr>
+            <tr><td class="filename">page.dummy_design.json / page.dummy_sample.json</td><td>デザイン確認用ダミーページ</td><td>開発用</td></tr>
+            <tr><td class="filename">404.json</td><td>404 エラーページ</td><td></td></tr>
+            <tr><td class="filename">password.json</td><td>パスワードページ</td><td></td></tr>
+            <tr><td class="filename">gift_card.liquid</td><td>ギフトカードページ</td><td>liquid 形式（JSON 不可）</td></tr>
+            <tr><td class="filename">customers/account.json</td><td>マイページ（注文履歴等）</td><td></td></tr>
+            <tr><td class="filename">customers/login.json</td><td>ログインページ</td><td></td></tr>
+            <tr><td class="filename">customers/register.json</td><td>会員登録ページ</td><td></td></tr>
+            <tr><td class="filename">customers/addresses.json</td><td>住所管理ページ</td><td></td></tr>
+            <tr><td class="filename">customers/order.json</td><td>注文詳細ページ</td><td></td></tr>
+            <tr><td class="filename">customers/activate_account.json</td><td>アカウント有効化ページ</td><td></td></tr>
+            <tr><td class="filename">customers/reset_password.json</td><td>パスワードリセットページ</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>theme.liquid 構造マップ</h3>
+        <div class="info-box">💡 すべてのページでレンダリングされる外枠です。<strong>content_for_layout</strong> の位置に各テンプレートの内容が挿入されます。</div>
+        <div class="mermaid-box"><div class="mermaid">
+graph TD
+    HTML["html タグ
+no-js / is-login_status クラス
+lang / data-page_type 属性"]
+
+    HTML --> HEAD["HEAD ブロック"]
+    HTML --> BODY["BODY ブロック
+id=ptop / class=pages-body--ページ種別"]
+
+    HEAD --> H1["1 メタ情報
+charset / viewport / canonical / favicon"]
+    HEAD --> H2["2 title 生成
+ページ種別ごとに動的構築
+カテゴリ階層・タグ・ページ番号付与"]
+    HEAD --> H3["3 meta description
+ページ種別ごとに settings 値を切り替え"]
+    HEAD --> H4["4 OGP メタタグ
+abi-templates__meta-tags"]
+    HEAD --> H5["5 コア JS 読み込み defer
+constants.js / pubsub.js / global.js"]
+    HEAD --> H6["6 content_for_header
+アプリの head 注入ポイント"]
+    HEAD --> H7["7 フォント設定
+本文・見出し・英字 の 3種
+重複を除外して font_face 出力"]
+    HEAD --> H8["8 CSS カスタムプロパティ
+--abi-color / --abi-font-family
+--page-width / --card など 60以上"]
+    HEAD --> H9["9 CSS リセット インライン
+独自リセット + Dawn 標準変数"]
+    HEAD --> H10["10 CSS 読み込み
+base.css / abi-style / cart-notification.css"]
+    HEAD --> H11["11 フォント preload
+システムフォント以外"]
+    HEAD --> H12["12 JS 初期化 インライン
+no-js 削除 / jQuery 3.4.1 / Slick.js"]
+    HEAD --> H13["13 スライダーライブラリ
+Splide・Swiper はコメントアウト中
+現在は Slick で稼働"]
+
+    BODY --> B1["sections abi-json__header
+ヘッダー JSON セクション"]
+    BODY --> MAIN["main MainContent
+l-main / pages-ページ種別"]
+    MAIN --> M1["abi-contents_first_contents
+先頭コンテンツ 年齢確認等"]
+    MAIN --> M2["abi-contents_before
+コンテンツ直前の挿入物"]
+    MAIN --> M3["content_for_layout
+テンプレートの内容がここに入る"]
+    BODY --> B2["sections abi-json__footer
+フッター JSON セクション"]
+    BODY --> B3["abi-modal / abi-templates__cart_notification
+モーダル・カート追加通知"]
+    BODY --> B4["window.routes など
+JS グローバル変数の定義"]
+    BODY --> B5["search-form.js / predictive-search.js
+common.min.js / common_blog.min.js"]
+    BODY --> B6["最近チェックした商品
+product ページのみ実行"]
+
+    style HTML fill:#1e2330,stroke:#5b8def,color:#5b8def
+    style HEAD fill:#1a2035,stroke:#f5a623,color:#f5a623
+    style BODY fill:#1a2035,stroke:#f5a623,color:#f5a623
+    style MAIN fill:#1a2035,stroke:#a29bfe,color:#a29bfe
+    style M3 fill:#1a2035,stroke:#3dd68c,color:#3dd68c
+    style H13 fill:#1a2035,stroke:#ff6b6b,color:#ff6b6b
+        </div></div>
+      </div>
+
+      <div class="section">
+        <h3>head の処理詳細</h3>
+
+        <div class="section-divider">② タイトル生成ロジック</div>
+        <div class="info-box">💡 ページ種別ごとにタイトルを動的に組み立てる独自ロジックが実装されています。</div>
+        <table class="file-table">
+          <thead><tr><th>ページ種別</th><th>タイトル生成ルール</th></tr></thead>
+          <tbody>
+            <tr><td>トップページ（index）</td><td>そのまま page_title を使用</td></tr>
+            <tr><td>コレクション一覧</td><td>settings の lower_title_ja__collection_list の値</td></tr>
+            <tr><td>コレクション</td><td>コレクション名 + 親カテゴリ名（メタフィールド custom._parent_category）</td></tr>
+            <tr><td>商品詳細</td><td>商品名 + 親コレクション名 + 祖先カテゴリ名（最大3階層）</td></tr>
+            <tr><td>固定ページ</td><td>ページ名 + 上位ページ名（メタフィールド custom._hierarchy_adjustment）</td></tr>
+            <tr><td>タグ・ページ番号付き</td><td>タグ名 + ページ番号 + タイトル + ショップ名 を結合</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-divider" style="margin-top:24px;">③ meta description の切り替え</div>
+        <table class="file-table">
+          <thead><tr><th>ページ種別</th><th>使用される settings キー</th></tr></thead>
+          <tbody>
+            <tr><td>コレクション一覧</td><td class="filename">abilive_package__lower_description__collection_list</td></tr>
+            <tr><td>新規会員登録</td><td class="filename">abilive_package__lower_description__sign_in</td></tr>
+            <tr><td>ログイン</td><td class="filename">abilive_package__lower_description__login</td></tr>
+            <tr><td>利用規約</td><td class="filename">abilive_package__lower_description__policy1</td></tr>
+            <tr><td>特定商取引法</td><td class="filename">abilive_package__lower_description__policy2</td></tr>
+            <tr><td>プライバシーポリシー</td><td class="filename">abilive_package__lower_description__policy3</td></tr>
+            <tr><td>返金ポリシー</td><td class="filename">abilive_package__lower_description__policy4</td></tr>
+            <tr><td>配送ポリシー</td><td class="filename">abilive_package__lower_description__policy5</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-divider" style="margin-top:24px;">⑦ フォント 3種の設定</div>
+        <div class="info-box">💡 同じフォントが複数用途に設定されている場合、is_font_title / is_font_en フラグで重複読み込みを防いでいます。各フォントは通常・medium・bold・italic など6バリエーションを出力します。</div>
+        <table class="file-table">
+          <thead><tr><th>用途</th><th>settings キー</th><th>CSS 変数</th></tr></thead>
+          <tbody>
+            <tr><td>本文フォント</td><td class="filename">abilive_package__font_ja_text</td><td><code>--abi-font-family-primary</code></td></tr>
+            <tr><td>見出しフォント</td><td class="filename">abilive_package__font_ja_title</td><td><code>--abi-font-family-tertiary</code></td></tr>
+            <tr><td>英字フォント</td><td class="filename">abilive_package__font_en</td><td><code>--abi-font-family-secondary</code></td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-divider" style="margin-top:24px;">⑧ CSS カスタムプロパティ（主要カテゴリ）</div>
+        <table class="file-table">
+          <thead><tr><th>カテゴリ</th><th>変数例</th><th>設定元</th></tr></thead>
+          <tbody>
+            <tr><td>abi カラー</td><td class="filename">--abi-color-conversion / --abi-color-sub1〜3<br>--abi-color-title / --abi-color-text<br>--abi-color-bg-base / primary / secondary 等</td><td>settings.abilive_package__color_*</td></tr>
+            <tr><td>abi テクスチャ</td><td class="filename">--abi-bg-texture-primary〜senary</td><td>settings.abilive_package__color_texture_*</td></tr>
+            <tr><td>abi ヘッダー高さ</td><td class="filename">--abi-header-height-pc / sp<br>--abi-header-main-mt-pc / sp</td><td>settings.abilive_package__header_height_*</td></tr>
+            <tr><td>Dawn 標準カラー</td><td class="filename">--color-base-text / background-1 / accent-1 等</td><td>settings.colors_*</td></tr>
+            <tr><td>レイアウト</td><td class="filename">--page-width / --spacing-sections-desktop<br>--grid-desktop-vertical-spacing 等</td><td>settings.page_width 等</td></tr>
+            <tr><td>カード・ボタン・入力</td><td class="filename">--card-* / --buttons-* / --inputs-*</td><td>settings.card_* 等</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-divider" style="margin-top:24px;">⑬ スライダーライブラリの注意</div>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:8px;">⚠️ Splide・Swiper は現在コメントアウトされています</p>
+          <p style="color:var(--muted);">theme.liquid 内で Splide・Swiper の読み込みコードは comment タグで無効化されており、現在は <strong>Slick.js（CDN）</strong> が使われています。スライダー関連の修正時は、どのライブラリが実際に動いているか必ず確認してください。</p>
+          <p style="margin-top:8px;color:var(--muted);">有効：<code>cdn.jsdelivr.net/gh/kenwheeler/slick@1.8.1/slick/slick.min.js</code></p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>body の処理詳細</h3>
+        <div class="info-box">💡 body のクラスはページ種別に応じて自動付与されます。CSS でページ別スタイルを当てる際に活用できます。</div>
+        <table class="file-table">
+          <thead><tr><th>状況</th><th>付与されるクラス例</th></tr></thead>
+          <tbody>
+            <tr><td>トップページ</td><td class="filename">pages-body--index</td></tr>
+            <tr><td>商品詳細</td><td class="filename">pages-body--product</td></tr>
+            <tr><td>固定ページ（テンプレートあり）</td><td class="filename">pages-body--page body_temp-[suffix]</td></tr>
+            <tr><td>ログイン済みユーザー</td><td class="filename">is-login_status（html タグに付与）</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-divider" style="margin-top:24px;">JS グローバル変数（window.*）</div>
+        <div class="info-box">💡 body 末尾のインライン script で定義されます。Liquid の値を JS から参照するためのブリッジです。</div>
+        <table class="file-table">
+          <thead><tr><th>変数</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">window.shopUrl</td><td>ショップの origin URL</td></tr>
+            <tr><td class="filename">window.routes</td><td>cart_add_url / cart_change_url / cart_update_url / cart_url / predictive_search_url</td></tr>
+            <tr><td class="filename">window.cartStrings</td><td>カートエラー文言（多言語対応）</td></tr>
+            <tr><td class="filename">window.variantStrings</td><td>カートに追加・売り切れ・購入不可の文言</td></tr>
+            <tr><td class="filename">window.accessibilityStrings</td><td>スライドショー・シェアのアクセシビリティ文言</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ⑦ Assets -->
+    <div id="assets" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / テーマ本体 / Assetsに関して</div>
+        <h2>🎨 Assetsに関して</h2>
+        <p>html/assets/ に格納。CSS・JS・外部ライブラリが混在しています。</p>
+      </div>
+      <div class="section">
+        <h3>CSS ファイル体系</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル名パターン</th><th>役割</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">style.css.liquid</td><td>テーマ全体のメインスタイル（liquid 変数で settings 値を埋め込み）</td></tr>
+            <tr><td class="filename">component-*.css</td><td>コンポーネント単位の CSS（slider / slideshow / price / search / pagination 等）</td></tr>
+            <tr><td class="filename">section-*.css</td><td>セクション単位の CSS（main-product / footer / image-banner 等）</td></tr>
+            <tr><td class="filename">template-*.css</td><td>テンプレート単位の CSS（collection / giftcard）</td></tr>
+            <tr><td class="filename">customers-*.css.liquid</td><td>アカウント系ページの CSS（liquid 変数対応）</td></tr>
+            <tr><td class="filename">*.css.liquid</td><td>settings 値を動的に埋め込む CSS（product / search / policy 等）</td></tr>
+            <tr><td class="filename">priduct.css</td><td>商品系 CSS（※ typo の可能性あり。product.css.liquid と要確認）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>JS ファイル体系</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル名</th><th>役割</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">global.js</td><td>テーマ全体の共通 JS（Custom Elements 定義・ユーティリティ）</td></tr>
+            <tr><td class="filename">constants.js</td><td>定数定義</td></tr>
+            <tr><td class="filename">pubsub.js</td><td>Pub/Sub イベントバス（カート更新通知等に使用）</td></tr>
+            <tr><td class="filename">product-form.js<br>product-info.js<br>product-modal.js<br>product-model.js</td><td>商品詳細ページ機能（フォーム・情報・モーダル・3Dモデル）</td></tr>
+            <tr><td class="filename">facets.js</td><td>コレクションフィルター（絞り込み）</td></tr>
+            <tr><td class="filename">quick-add.js</td><td>クイック追加（商品一覧からカートに直接追加）</td></tr>
+            <tr><td class="filename">media-gallery.js</td><td>商品画像ギャラリー</td></tr>
+            <tr><td class="filename">details-disclosure.js<br>details-modal.js</td><td>詳細開閉・モーダル制御</td></tr>
+            <tr><td class="filename">predictive-search.js<br>main-search.js<br>search-form.js</td><td>予測検索・メイン検索・検索フォーム</td></tr>
+            <tr><td class="filename">localization-form.js</td><td>言語・通貨切り替えフォーム</td></tr>
+            <tr><td class="filename">magnify.js</td><td>商品画像ズーム（虫眼鏡機能）</td></tr>
+            <tr><td class="filename">share.js<br>show-more.js<br>recipient-form.js<br>pickup-availability.js</td><td>シェア・続きを見る・受取人フォーム・店舗受取</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>外部ライブラリ（minified）</h3>
+        <div class="warn-box">⚠️ <strong>直接編集不可</strong>。バージョン管理に注意してください。</div>
+        <div class="component-grid">
+          <div class="component-card"><div class="name">splide.min.js / .css<br>splide-extension-video.min.js / .css<br>splide-initializer.min.js<br>splide-video-manager.min.js</div><div class="desc">Splide スライダー（動画拡張付き）</div><div class="tags"><span class="tag js">lib</span></div></div>
+          <div class="component-card"><div class="name">swiper-initializer.min.js<br>swiper-video-manager.min.js</div><div class="desc">Swiper スライダー（動画管理付き）</div><div class="tags"><span class="tag js">lib</span></div></div>
+          <div class="component-card"><div class="name">gsap.min.js</div><div class="desc">GSAP アニメーションライブラリ</div><div class="tags"><span class="tag js">lib</span></div></div>
+          <div class="component-card"><div class="name">lenis.min.js</div><div class="desc">Lenis スムーススクロールライブラリ</div><div class="tags"><span class="tag js">lib</span></div></div>
+          <div class="component-card"><div class="name">jquery.products.min.js<br>jquery.tmpl.min.js</div><div class="desc">jQuery プラグイン（商品・テンプレート）</div><div class="tags"><span class="tag js">lib</span></div></div>
+          <div class="component-card"><div class="name">flatpickr.min.css</div><div class="desc">日付ピッカー UI（カレンダー）</div><div class="tags"><span class="tag css">lib</span></div></div>
+          <div class="component-card"><div class="name">yprox_searchForm.min.js<br>yprox_searchForm_theme.css.liquid</div><div class="desc">Yprox 検索フォーム統合</div><div class="tags"><span class="tag js">lib</span></div></div>
+          <div class="component-card"><div class="name">contact_form.min.js<br>customer_account.min.js<br>customer_password_reset.min.js<br>customer_register.min.js<br>product_submit.min.js<br>product_submit_cart.min.js</div><div class="desc">フォーム送信系 minified JS 群</div><div class="tags"><span class="tag js">lib</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑨ デプロイスクリプト -->
+    <div id="scripts" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / 運用ファイル / デプロイスクリプト</div>
+        <h2>⚡ デプロイ・管理スクリプト使用時の注意点</h2>
+        <p>
+          Windows（.bat）と Mac（.sh）の両方が用意されています。<br>
+          v3_ プレフィックスは CLI v3 対応版です。</p>
+      </div>
+
+      <div class="section">
+        <h3>前提</h3>
+        <div class="warn-box">⚠️ 実行前に <strong>【重要】batファイルを使う前に必ず確認.txt</strong> と <strong>shop_id.txt</strong> を必ず確認してください。</div>
+      </div>
+
+      <div class="section">
+        <h3>スクリプト一覧</h3>
+        <table class="file-table">
+          <thead><tr><th>スクリプト名</th><th>OS</th><th>役割</th><th>実行タイミング</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="filename">mac_shopify_pull_dev.sh</td>
+              <td>Mac</td>
+              <td>開発テーマ（Dev）からローカルへダウンロード</td>
+              <td><strong style="color:#ff6b6b;">serve 停止前に必須</strong></td>
+            </tr>
+            <tr>
+              <td class="filename">mac_shopify_theme_serve.sh<br>shopify_theme_serve.bat</td>
+              <td>Mac / Win</td>
+              <td>ローカル開発サーバー起動。liquid/CSS/JS の変更をリアルタイムで開発テーマに反映</td>
+              <td>ローカル編集中</td>
+            </tr>
+            <tr>
+              <td class="filename">mac_shopify_pull.sh<br>shopify_pull.bat</td>
+              <td>Mac / Win</td>
+              <td>本番テーマからローカルへダウンロード</td>
+              <td>本番の最新を取得したいとき</td>
+            </tr>
+            <tr>
+              <td class="filename">mac_shopify_push.sh<br>shopify_push.bat</td>
+              <td>Mac / Win</td>
+              <td>ローカルから Shopify テーマへアップロード</td>
+              <td>本番反映時</td>
+            </tr>
+            <tr>
+              <td class="filename">mac_shopify_backup.sh<br>shopify_backup.bat</td>
+              <td>Mac / Win</td>
+              <td>テーマのバックアップ取得</td>
+              <td>本番反映前など</td>
+            </tr>
+            <tr>
+              <td class="filename">v3_shopify_push.bat<br>v3_shopify_pull.bat 等</td>
+              <td>Win</td>
+              <td>Shopify CLI v3 対応版（上記の v3 版）</td>
+              <td>CLI v3 環境の場合</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>✅ 修正テーマへのプッシュフロー</h3>
+        <div class="warn-box">⚠️ <strong>ローカルのカスタマイザー（管理画面）で変更したら serve 停止前に必ず pull_dev を実行。</strong>これを忘れると templates/*.json / sections/*.json（abi-json__）の変更が失われます。</div>
+        <div class="flow-steps" style="margin-top:16px;">
+
+          <div class="flow-step">
+            <span class="step-num">1.</span>
+            <div>
+              <p><code>mac_shopify_pull_dev.sh</code> 実行</p>
+              <p>ローカル開発テーマ <strong>[ yours ]</strong> を選択してエンター。</p>
+              <p class="note">※ <code>shopify theme pull</code> はリモートのテーマを取得する際、ローカルの変更を壊さない方を優先する仕様。</p>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <span class="step-num">2.</span>
+            <div><p>作業ブランチ：コミット＆プッシュ</p></div>
+          </div>
+
+          <div class="flow-step">
+            <span class="step-num">3.</span>
+            <div><p>テストテーマブランチ：切り替え</p></div>
+          </div>
+
+          <div class="flow-step">
+            <span class="step-num">4.</span>
+            <div>
+              <p>テストテーマブランチ：<code>mac_shopify_pull.sh</code></p>
+              <p class="note">※ <code>style.css</code> が変更内容に上がってくるが、破棄でOK。</p>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <span class="step-num">5.</span>
+            <div>
+              <p>テストテーマブランチ：コミット＆プッシュ（コメント：最新DL）</p>
+              <p class="note">※ style 以外に何もなければスルー。</p>
+            </div>
+          </div>
+
+          <div class="flow-step">
+            <span class="step-num">6.</span>
+            <div><p>作業ブランチの内容をマージ＆プッシュ</p></div>
+          </div>
+
+          <div class="flow-step">
+            <span class="step-num">7.</span>
+            <div><p>CSS コンパイル</p></div>
+          </div>
+
+          <div class="flow-step">
+            <span class="step-num">8.</span>
+            <div><p><code>mac_shopify_push.sh</code></p></div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>🚨 ハマりやすい落とし穴：serve 停止で変更が消える</h3>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:20px 24px;margin-bottom:16px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">❌ やってしまいがちなミス</p>
+          <p style="font-size:13px;color:var(--text);margin-bottom:12px;">
+            <code>mac_shopify_theme_serve.sh</code> を起動してカスタマイザーでセクションの並び替えや設定変更を行い、そのまま serve を停止すると、<strong>templates/*.json や sections/*.json への変更がローカルに残らず消えてしまいます。</strong>
+          </p>
+          <p style="color:#f5a623;font-weight:700;margin-bottom:8px;">🔍 なぜ消えるのか</p>
+          <p style="font-size:13px;color:var(--muted);">
+            serve 中にカスタマイザーで行った変更（セクション並び替え・設定値など）は <strong>Shopify の開発テーマ上にのみ保存</strong>されるから。<br>
+            ローカルの html/ フォルダには自動で反映されません。serve を停止するだけではローカルにダウンロードされないため、次回 pull しない限り変更は手元に残りません。
+          </p>
+        </div>
+
+        <div class="section">
+          <h3>変更の種類と保存先まとめ</h3>
+          <table class="file-table">
+            <thead><tr><th>変更の種類</th><th>保存先</th><th>ローカルへの反映</th></tr></thead>
+            <tbody>
+              <tr><td>liquid / CSS / JS の編集</td><td>ローカル → serve が開発テーマへ自動同期</td><td>✅ ローカルに残る</td></tr>
+              <tr><td>カスタマイザーでの設定変更・並び替え</td><td>開発テーマの JSON のみ</td><td>⚠️ <strong>pull_dev が必要</strong></td></tr>
+              <tr><td>templates/*.json の変更</td><td>開発テーマの JSON のみ</td><td>⚠️ <strong>pull_dev が必要</strong></td></tr>
+              <tr><td>sections/abi-json__*.json の変更</td><td>開発テーマの JSON のみ</td><td>⚠️ <strong>pull_dev が必要</strong></td></tr>
+              <tr><td>config/settings_data.json の変更</td><td>開発テーマの JSON のみ</td><td>⚠️ <strong>pull_dev が必要</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- ⑬ ビルド構成概要 -->
+    <div id="build_overview" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / ビルド環境 / ビルド構成・概要</div>
+        <h2>🔧 ビルド環境 (files/) 概要</h2>
+        <p>files/ フォルダは Shopify にアップロードしない開発用ソースです。Gulp でビルドし、生成物を html/assets/ に出力します。</p>
+      </div>
+      <div class="warn-box">⚠️ <strong>files/ は直接 Shopify にデプロイしません。</strong> 必ず Gulp ビルド → html/assets/ に出力してから shopify_push してください。</div>
+      <div class="section">
+        <h3>ビルドフロー</h3>
+        <div class="mermaid-box"><div class="mermaid">
+flowchart TD
+    SASS_SRC["📁 files/sass/\nSCSS ソース"]:::src
+    JS_SRC["📁 files/js/\nJS ソース"]:::src
+    GULP["⚙️ gulpfile.js\n（Gulp タスク）"]:::build
+    CSS_OUT["📄 html/assets/style.css.liquid\nhtml/assets/component-*.css 等"]:::out
+    JS_OUT["📄 html/assets/global.js\nhtml/assets/*.min.js 等"]:::out
+    PUSH["🚀 shopify_push\nShopify へアップロード"]:::deploy
+
+    SASS_SRC --> GULP
+    JS_SRC --> GULP
+    GULP -->|"sass コンパイル"| CSS_OUT
+    GULP -->|"JS バンドル・minify"| JS_OUT
+    CSS_OUT --> PUSH
+    JS_OUT --> PUSH
+
+    classDef src fill:#1a2035,stroke:#3dd68c,color:#3dd68c
+    classDef build fill:#1a2035,stroke:#f5a623,color:#f5a623
+    classDef out fill:#1a2035,stroke:#4ecdc4,color:#4ecdc4
+    classDef deploy fill:#1a2035,stroke:#5b8def,color:#5b8def
+        </div></div>
+      </div>
+      <div class="section">
+        <h3>設定ファイル</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>役割</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">gulpfile.js</td><td>Gulp タスク定義。Sass コンパイル・JS minify・ファイルウォッチ等を管理</td></tr>
+            <tr><td class="filename">package.json</td><td>npm 依存パッケージ定義。gulp / sass / autoprefixer 等のバージョンを管理</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>files/ ディレクトリ構造</h3>
+        <div class="mermaid-box"><div class="mermaid">
+graph TD
+    FILES["📁 files/"]:::root
+    FILES --> GULP2["gulpfile.js\npackage.json"]:::file
+    FILES --> IMAGES["📁 images/\nguide/ 画像素材"]:::dir
+    FILES --> JS2["📁 js/\nJS ソースファイル群"]:::dir
+    FILES --> SASS2["📁 sass/\nSCSS ソースファイル群"]:::dir
+
+    SASS2 --> SF["sass/style.scss\n（メインエントリ）"]:::file
+    SASS2 --> SFD["sass/foundation/\n_variable / _mixin / _base 等"]:::dir
+    SASS2 --> SFL["sass/layout/\n_header / _footer / _main"]:::dir
+    SASS2 --> SFO["sass/object/\ncomponent / project / scope / utility"]:::dir
+    SASS2 --> SFP["sass/[page].scss\ncart / collection / product 等"]:::file
+
+    classDef root fill:#1e2330,stroke:#5b8def,color:#5b8def,font-weight:bold
+    classDef dir fill:#1a2035,stroke:#3dd68c,color:#3dd68c
+    classDef file fill:#131720,stroke:#2a3045,color:#7a8499
+    class FILES root
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ⑭ Sass 構成 -->
+    <div id="sass" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / ビルド環境 / Sass 構成</div>
+        <h2>🎨 Sass 構成（FLOCSS ベース）</h2>
+        <p>files/sass/ に格納。<strong>FLOCSS</strong>（Foundation / Layout / Object）に近い設計パターンで管理されています。</p>
+      </div>
+
+      <div class="section">
+        <h3>ディレクトリ構成</h3>
+        <div class="info-box">💡 <code>style.scss</code> がメインエントリです。各ページ専用エントリ（product.scss 等）は必要な partial だけを @use してコンパイルします。</div>
+        <div class="mermaid-box"><div class="mermaid">
+graph TD
+    ROOT["sass/"]
+    ROOT --> STYLE["style.scss\n全ページ共通エントリ"]
+    ROOT --> PAGE["ページ別エントリ\nproduct / cart / collection 等"]
+    ROOT --> FWD["まとめファイル\n_component / _layout / _project\n_utility / _splide / _swiper"]
+    ROOT --> F["foundation/\n_variable / _mixin / _functions\n_base / _placeholder"]
+    ROOT --> L["layout/\n_header / _footer / _main"]
+    ROOT --> O["object/"]
+    O --> OC["component/\n汎用 UI パーツ（46ファイル）"]
+    O --> OP["project/\nセクション別スタイル（84ファイル）"]
+    O --> OS["scope/\nページスコープ（13ファイル）"]
+    O --> OU["utility/\nユーティリティクラス（21ファイル）"]
+
+    style ROOT fill:#1a2035,stroke:#f5a623,color:#f5a623
+    style O fill:#1a2035,stroke:#a29bfe,color:#a29bfe
+    style STYLE fill:#1a2035,stroke:#3dd68c,color:#3dd68c
+        </div></div>
+      </div>
+
+      <div class="section">
+        <h3>foundation/ — 基盤設定</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>役割</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">_variable.scss</td><td>カラー・フォント・ブレークポイント等のグローバル変数</td></tr>
+            <tr><td class="filename">_mixin.scss</td><td>メディアクエリ・共通パターンの mixin 定義</td></tr>
+            <tr><td class="filename">_functions.scss</td><td>Sass カスタム関数</td></tr>
+            <tr><td class="filename">_base.scss</td><td>リセット CSS・body・a タグ等の基本スタイル</td></tr>
+            <tr><td class="filename">_placeholder.scss</td><td>%extend 用プレースホルダーセレクター</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>layout/ — レイアウト</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>役割</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">_header.scss</td><td>ヘッダー全体レイアウト</td></tr>
+            <tr><td class="filename">_footer.scss</td><td>フッター全体レイアウト</td></tr>
+            <tr><td class="filename">_main.scss</td><td>メインコンテンツエリアのレイアウト</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>object/component/ — 汎用 UI コンポーネント（46ファイル）</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>役割</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">_button.scss<br>_button_emtpy.scss<br>_button_submit.scss</td><td>ボタン各種（通常・空枠・送信）</td></tr>
+            <tr><td class="filename">_input.scss<br>_input_checkbox.scss<br>_input_radio.scss</td><td>テキスト入力・チェックボックス・ラジオボタン</td></tr>
+            <tr><td class="filename">_title.scss<br>_title_lower.scss<br>_text.scss<br>_textlink.scss</td><td>見出し（TOPページ用・下層用）・テキスト・テキストリンク</td></tr>
+            <tr><td class="filename">_column.scss<br>_cnt_layout_flex.scss<br>_max-width.scss</td><td>カラム・フレックスレイアウト・最大幅制御</td></tr>
+            <tr><td class="filename">_slider.scss<br>_slider_arrows.scss<br>_slider_center.scss<br>_slider_dots.scss</td><td>スライダー本体・矢印・センタリング・ドットナビ</td></tr>
+            <tr><td class="filename">_pagination.scss</td><td>ページネーション</td></tr>
+            <tr><td class="filename">_linklist.scss<br>_category_list.scss</td><td>リンクリスト・カテゴリ一覧</td></tr>
+            <tr><td class="filename">_products_list_info.scss<br>_products_option.scss<br>_products_price.scss</td><td>商品一覧情報・バリアントオプション・価格表示</td></tr>
+            <tr><td class="filename">_image.scss<br>_iframe.scss</td><td>画像・iframe 共通スタイル</td></tr>
+            <tr><td class="filename">_table.scss<br>_tags.scss<br>_sns.scss</td><td>テーブル・タグ一覧・SNS アイコン</td></tr>
+            <tr><td class="filename">_datepicker.scss<br>_payment.scss<br>_amazon.scss</td><td>日付ピッカー・決済ボタン・Amazon Pay</td></tr>
+            <tr><td class="filename">_form_agree.scss<br>_form_send.scss<br>_filter_toolber.scss</td><td>フォーム同意・送信エリア・フィルターツールバー</td></tr>
+            <tr><td class="filename">_article_index.scss<br>_product_reviews.scss<br>_reviewbaged.scss</td><td>記事インデックス・レビュー一覧・レビューバッジ</td></tr>
+            <tr><td class="filename">_recently_viewed.scss<br>_cart_attribute_field.scss</td><td>最近見た商品・カート属性フィールド</td></tr>
+            <tr><td class="filename">_sp_scroll.scss<br>_swipe.scss<br>_panel_change.scss</td><td>SP横スクロール・スワイプ操作・パネル切り替え</td></tr>
+            <tr><td class="filename">_bredcrumb.scss</td><td>パンくずリスト</td></tr>
+            <tr><td class="filename">_align_adjsut_links.scss<br>_ptop.scss<br>_vertical_writing.scss<br>_tel_contact.scss</td><td>リンク位置調整・TOPへ戻るボタン・縦書き・電話リンク</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>object/project/ — セクション別スタイル（84ファイル）</h3>
+        <div class="info-box">💡 <code>abi-sections__</code> の各セクションと原則 1:1 対応しています。セクション名から対応 SCSS ファイルを探せます。</div>
+        <table class="file-table">
+          <thead><tr><th>グループ</th><th>ファイル</th></tr></thead>
+          <tbody>
+            <tr><td>バナー</td><td class="filename">_p-banner.scss / _p-banner1〜3.scss</td></tr>
+            <tr><td>ブログ</td><td class="filename">_p-blog.scss / _p-blog1.scss / _p-blog2.scss / _p-blog5.scss / _p-blog6.scss</td></tr>
+            <tr><td>コレクション</td><td class="filename">_p-collection.scss / _p-collection1〜7.scss</td></tr>
+            <tr><td>コンテンツ</td><td class="filename">_p-contents.scss / _p-contents1〜10.scss</td></tr>
+            <tr><td>コンセプト</td><td class="filename">_p-concept.scss / _p-concept1.scss</td></tr>
+            <tr><td>ギャラリー</td><td class="filename">_p-gallery.scss / _p-gallery1.scss / _p-gallery2.scss</td></tr>
+            <tr><td>お知らせ</td><td class="filename">_p-news.scss / _p-news1〜3.scss</td></tr>
+            <tr><td>リンクエリア</td><td class="filename">_p-linkarea.scss / _p-linkarea1〜6.scss</td></tr>
+            <tr><td>メインビジュアル</td><td class="filename">_p-mainimg.scss / _p-mainimg1.scss / _lower_mainimg.scss</td></tr>
+            <tr><td>FAQ・ガイド</td><td class="filename">_p-faq.scss / _p-faq1.scss</td></tr>
+            <tr><td>ニュースレター</td><td class="filename">_p-newsletter.scss / _p-newsletter1.scss</td></tr>
+            <tr><td>検索</td><td class="filename">_p-search.scss / _p-search1.scss</td></tr>
+            <tr><td>その他セクション</td><td class="filename">_p-media_published.scss / _p-media_published1.scss<br>_p-store_info.scss / _p-strore_info1.scss<br>_p-table.scss</td></tr>
+            <tr><td>モーダル</td><td class="filename">_modal.scss / _modal_menu1〜2.scss / _modal_search.scss<br>_modal_collection_list1〜2.scss</td></tr>
+            <tr><td>ヘッダーパーツ</td><td class="filename">_header_announcement_bar.scss / _fixmenu.scss</td></tr>
+            <tr><td>フッターパーツ</td><td class="filename">_footer_newsletter.scss / _footer_newsletter1〜2.scss<br>_footer_recently_viewed.scss / _footer_shop_guide.scss<br>_footer_store_introduction.scss / _footer_tel.scss</td></tr>
+            <tr><td>フォーム・機能</td><td class="filename">_form.scss / _age_verification.scss / _calendar.scss<br>_cart_popup.scss / _editor.scss</td></tr>
+            <tr><td>その他</td><td class="filename">_social-sharing.scss / _submit_error_box.scss<br>_article_pager.scss</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>object/scope/ — ページスコープ CSS（13ファイル）</h3>
+        <div class="info-box">💡 特定ページにのみ適用するスコープ CSS です。対応するページ別エントリ SCSS から @use されます。</div>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>対応ページ</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">_product.scss</td><td>商品詳細ページ</td></tr>
+            <tr><td class="filename">_collection.scss</td><td>コレクションページ</td></tr>
+            <tr><td class="filename">_cart.scss</td><td>カートページ</td></tr>
+            <tr><td class="filename">_article.scss</td><td>ブログ記事詳細</td></tr>
+            <tr><td class="filename">_blog.scss</td><td>ブログ一覧</td></tr>
+            <tr><td class="filename">_search.scss</td><td>検索結果ページ</td></tr>
+            <tr><td class="filename">_list-collections.scss</td><td>コレクション一覧ページ</td></tr>
+            <tr><td class="filename">_policy.scss</td><td>ポリシーページ</td></tr>
+            <tr><td class="filename">_customers-account.scss<br>_customers-login.scss<br>_customers-register.scss<br>_customers-addresses.scss<br>_customers-order.scss</td><td>アカウント系各ページ</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>object/utility/ — ユーティリティクラス（21ファイル）</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>役割</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">_margin.scss / _padding.scss</td><td>余白ユーティリティ</td></tr>
+            <tr><td class="filename">_font-size.scss / _font-color.scss / _font-weight.scss</td><td>フォントサイズ・色・太さ</td></tr>
+            <tr><td class="filename">_background_color.scss / _background_texture.scss</td><td>背景色・テクスチャ</td></tr>
+            <tr><td class="filename">_flex.scss / _text-align.scss / _text-shadow.scss</td><td>フレックス・テキスト揃え・テキストシャドウ</td></tr>
+            <tr><td class="filename">_border.scss / _hover.scss / _clickable.scss</td><td>ボーダー・ホバー効果・クリック可能スタイル</td></tr>
+            <tr><td class="filename">_max-width.scss / _min-height.scss / _items-width.scss</td><td>幅・高さのサイズ制御</td></tr>
+            <tr><td class="filename">_position_absolute.scss / _indent.scss / _required.scss</td><td>絶対配置・インデント・必須マーク</td></tr>
+            <tr><td class="filename">_svg.scss / _challenge_container.scss</td><td>SVG スタイル・チャレンジコンテナ</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>ページ別エントリ SCSS とまとめファイル</h3>
+        <div class="info-box">💡 各エントリは Gulp でコンパイルされ、<code>html/assets/[name].css.liquid</code> として出力されます。</div>
+        <table class="file-table">
+          <thead><tr><th>ファイル</th><th>役割</th><th>出力先</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">style.scss</td><td>全ページ共通（メインエントリ）</td><td>style.css.liquid</td></tr>
+            <tr><td class="filename">product.scss</td><td>商品詳細ページ</td><td>product.css.liquid</td></tr>
+            <tr><td class="filename">collection.scss</td><td>コレクションページ</td><td>collection.css.liquid</td></tr>
+            <tr><td class="filename">cart.scss</td><td>カートページ</td><td>cart.css.liquid</td></tr>
+            <tr><td class="filename">article.scss</td><td>ブログ記事詳細</td><td>article.css.liquid</td></tr>
+            <tr><td class="filename">blog.scss</td><td>ブログ一覧</td><td>blog.css.liquid</td></tr>
+            <tr><td class="filename">search.scss</td><td>検索結果ページ</td><td>search.css.liquid</td></tr>
+            <tr><td class="filename">list-collections.scss</td><td>コレクション一覧</td><td>list-collections.css.liquid</td></tr>
+            <tr><td class="filename">policy.scss</td><td>ポリシーページ</td><td>policy.css.liquid</td></tr>
+            <tr><td class="filename">customers-account.scss<br>customers-addresses.scss<br>customers-login.scss<br>customers-order.scss<br>customers-register.scss</td><td>アカウント系各ページ</td><td>customers-*.css.liquid</td></tr>
+            <tr><td class="filename">yprox_searchForm_theme.scss</td><td>Yprox 検索フォーム専用スタイル</td><td>yprox_searchForm_theme.css.liquid</td></tr>
+            <tr><td class="filename">_component.scss<br>_layout.scss<br>_project.scss<br>_utility.scss<br>_splide.scss<br>_swiper.scss</td><td>各カテゴリの @forward まとめファイル（直接コンパイルされない）</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ⑮ JS ソース -->
+    <div id="js_src" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / ビルド環境 / JS ソース</div>
+        <h2>⚙️ JS ソース (files/js/)</h2>
+        <p>files/js/ に格納。Gulp でバンドル・minify して html/assets/ に出力されます。</p>
+      </div>
+      <div class="section">
+        <h3>カスタム JS（開発対象）</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル名</th><th>役割</th><th>対応 assets ファイル</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">common.js</td><td>全ページ共通処理（ヘッダー・モーダル・スクロール等）</td><td>global.js</td></tr>
+            <tr><td class="filename">common_blog.js</td><td>ブログページ共通処理</td><td>—</td></tr>
+            <tr><td class="filename">product_submit.js</td><td>商品購入フォーム送信処理</td><td>product_submit.min.js</td></tr>
+            <tr><td class="filename">product_submit_cart.js</td><td>カートページ商品数変更・送信処理</td><td>product_submit_cart.min.js</td></tr>
+            <tr><td class="filename">contact_form.js</td><td>お問い合わせフォームのバリデーション・送信</td><td>contact_form.min.js</td></tr>
+            <tr><td class="filename">customer_account.js</td><td>マイページ処理</td><td>customer_account.min.js</td></tr>
+            <tr><td class="filename">customer_password_reset.js</td><td>パスワードリセット処理</td><td>customer_password_reset.min.js</td></tr>
+            <tr><td class="filename">customer_register.js</td><td>会員登録フォーム処理</td><td>customer_register.min.js</td></tr>
+            <tr><td class="filename">age_verification.js</td><td>年齢確認ポップアップ処理</td><td>—</td></tr>
+            <tr><td class="filename">article_index.js</td><td>記事一覧・目次生成処理</td><td>—</td></tr>
+            <tr><td class="filename">calendar.js</td><td>カレンダー表示処理（flatpickr 連携）</td><td>—</td></tr>
+            <tr><td class="filename">lang-image-switcher.js</td><td>言語切り替えによる画像差し替え</td><td>—</td></tr>
+            <tr><td class="filename">scroll-active-observer.js</td><td>スクロール連動アクティブクラス付与（IntersectionObserver）</td><td>—</td></tr>
+            <tr><td class="filename">search_form_hpd.js</td><td>検索フォーム拡張（HPD版）</td><td>—</td></tr>
+            <tr><td class="filename">splide-initializer.js</td><td>Splide スライダー初期化設定</td><td>splide-initializer.min.js</td></tr>
+            <tr><td class="filename">splide-video-manager.js</td><td>Splide 動画スライド管理</td><td>splide-video-manager.min.js</td></tr>
+            <tr><td class="filename">swiper-initializer.js</td><td>Swiper スライダー初期化設定</td><td>swiper-initializer.min.js</td></tr>
+            <tr><td class="filename">swiper-video-manager.js</td><td>Swiper 動画スライド管理</td><td>swiper-video-manager.min.js</td></tr>
+            <tr><td class="filename">yprox_searchForm.js<br>yprox_searchForm 2.js</td><td>Yprox 検索フォーム統合スクリプト（2バージョンあり）</td><td>yprox_searchForm.min.js</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>外部ライブラリ ソース（編集不可）</h3>
+        <table class="file-table">
+          <thead><tr><th>ファイル名</th><th>ライブラリ</th><th>備考</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">dayjs.js<br>dayjs-locale-ja/ko/zh-cn/zh-tw.js</td><td>Day.js（日付操作）</td><td>日・韓・中（簡・繁）ロケール付き</td></tr>
+            <tr><td class="filename">flatpickr.js<br>flatpickr-locale-ja/ko/zh-cn/zh-tw.js</td><td>Flatpickr（日付ピッカー）</td><td>日・韓・中ロケール付き</td></tr>
+            <tr><td class="filename">lenis.js</td><td>Lenis（スムーススクロール）</td><td>assets/ に lenis.min.js として出力</td></tr>
+            <tr><td class="filename">jquery.products.js</td><td>jQuery 商品プラグイン</td><td>assets/ に .min.js として出力</td></tr>
+            <tr><td class="filename">jquery.tmpl.js</td><td>jQuery テンプレートプラグイン</td><td>assets/ に .min.js として出力</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>images/ — 画像素材</h3>
+        <table class="file-table">
+          <thead><tr><th>パス</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">images/guide/img_guide11.jpg<br>images/guide/img_guide13.jpg</td><td>ガイドセクション用サンプル画像（abi-sections__guide_* で使用）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tip: render と section の違い -->
+    <div id="tip_render" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / Tips / render と section の違い</div>
+        <h2>💡 render と section の違い</h2>
+        <p>どちらも別ファイルを呼び出す命令ですが、<strong>スコープ（変数の見え方）</strong>とファイルの置き場所が異なります。</p>
+      </div>
+      <div class="section">
+        <table class="file-table">
+          <thead><tr><th></th><th>render</th><th>section</th></tr></thead>
+          <tbody>
+            <tr><td>呼び出し元</td><td>どのファイルからでも使える</td><td>layout・template・section group のみ</td></tr>
+            <tr><td>ファイルの場所</td><td>snippets/</td><td>sections/</td></tr>
+            <tr><td>親の変数</td><td><strong style="color:#ff6b6b;">引き継がれない</strong>（スコープ分離）</td><td>引き継がれる</td></tr>
+            <tr><td>引数の渡し方</td><td>render 時に明示的に渡す必要あり</td><td>section.settings 経由</td></tr>
+            <tr><td>ページ内の個数制限</td><td>制限なし</td><td>JSON テンプレートなら複数可・liquid テンプレートは1種1個まで</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>よくある失敗パターン</h3>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">❌ 親の変数がスニペット内で使えない</p>
+          <div class="code-block">{%- assign my_color = 'red' -%}
+{%- render 'my-snippet' -%}
+
+{%- comment -%} my-snippet.liquid 内 {%- endcomment -%}
+{{ my_color }}  {%- comment -%} → 空になる！render 内では my_color は見えない {%- endcomment -%}</div>
+          <p style="color:#3dd68c;font-weight:700;margin:14px 0 10px;">✅ 引数として明示的に渡す</p>
+          <div class="code-block">{%- assign my_color = 'red' -%}
+{%- render 'my-snippet', color: my_color -%}
+
+{%- comment -%} my-snippet.liquid 内 {%- endcomment -%}
+{{ color }}  {%- comment -%} → 'red' {%- endcomment -%}</div>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin-top:12px;">このPJでは <code>abi-component__</code> スニペットへの引数渡しがすべてこのパターンです。引数が足りないと何も表示されない原因になります。</p>
+      </div>
+    </div>
+
+    <!-- Tip: assign は上書きされる -->
+    <div id="tip_assign" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / Tips / assign は上書きされる</div>
+        <h2>💡 assign は上書きされる</h2>
+        <p>Liquid に「定数」はありません。同名で <code>assign</code> すると<strong>後勝ち</strong>で上書きされます。</p>
+      </div>
+      <div class="section">
+        <h3>よくある失敗パターン</h3>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;margin-bottom:16px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">❌ ループ内で同名変数を使いまわすと最後の値が残る</p>
+          <div class="code-block">{%- for product in collection.products -%}
+  {%- assign label = product.title -%}
+{%- endfor -%}
+{{ label }}  {%- comment -%} → ループ最後の商品名になる {%- endcomment -%}</div>
+        </div>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">❌ 同一ファイル内で同名変数を二度 assign すると後者が勝つ</p>
+          <div class="code-block">{%- assign add_class = 'class-a' -%}
+{%- assign add_class = 'class-b' -%}  {%- comment -%} 上書き！ {%- endcomment -%}
+{{ add_class }}  {%- comment -%} → 'class-b' {%- endcomment -%}</div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>このPJでの注意点</h3>
+        <p style="font-size:13px;color:var(--muted);">
+          <code>abi-component__title.liquid</code> など各スニペットの冒頭では <code>add_class</code> / <code>add_id</code> を
+          <code>abi-variable__unique_class</code> で生成しています。セクション側で同名変数を渡す場合は、スニペット内で上書きされることを意識してください。
+        </p>
+      </div>
+    </div>
+
+    <!-- Tip: asset_url と file_url の違い -->
+    <div id="tip_url" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / Tips / asset_url と file_url の違い</div>
+        <h2>💡 asset_url と file_url の違い</h2>
+        <p>どちらも URL を返すフィルターですが、<strong>参照するフォルダが違います</strong>。混同すると 404 になります。</p>
+      </div>
+      <div class="section">
+        <table class="file-table">
+          <thead><tr><th>フィルター</th><th>参照場所</th><th>用途</th><th>例</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">asset_url</td><td>html/assets/</td><td>テーマに含まれる CSS・JS・画像ファイル</td><td class="filename">'style.css.liquid' | asset_url</td></tr>
+            <tr><td class="filename">file_url</td><td>管理画面 → コンテンツ → ファイル</td><td>管理画面からアップロードした画像・PDF 等</td><td class="filename">'logo.png' | file_url</td></tr>
+            <tr><td class="filename">image_url</td><td>商品・コレクション等のメディア</td><td>商品画像・コレクション画像の URL 生成</td><td class="filename">product.featured_image | image_url: width: 800</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>使い方の例</h3>
+        <div class="code-block">{%- comment -%} ✅ テーマの CSS を読み込む → asset_url {%- endcomment -%}
+{{ 'style.css.liquid' | asset_url | stylesheet_tag }}
+
+{%- comment -%} ✅ 管理画面でアップしたファイルを参照 → file_url {%- endcomment -%}
+&lt;img src="{{ 'apple-touch-icon.png' | file_url }}"&gt;
+
+{%- comment -%} ✅ 商品画像を出力 → image_url {%- endcomment -%}
+&lt;img src="{{ product.featured_image | image_url: width: 800 }}"&gt;
+
+{%- comment -%} ❌ assets/ にない画像に asset_url を使うと空になる {%- endcomment -%}
+{{ 'uploaded-logo.png' | asset_url }}  {%- comment -%} → 404 {%- endcomment -%}</div>
+      </div>
+    </div>
+
+    <!-- Tip: whitespace control -->
+    <div id="tip_whitespace" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / Tips / whitespace control</div>
+        <h2>💡 whitespace control（余分な空白・改行を消す）</h2>
+        <p>Liquid タグはデフォルトで出力に改行・空白を残します。<code>-%}</code> / <code>{%-</code> のハイフンで前後の空白を除去できます。</p>
+      </div>
+      <div class="section">
+        <table class="file-table">
+          <thead><tr><th>書き方</th><th>効果</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">{%- ... %}</td><td>タグの<strong>前</strong>の空白・改行を除去</td></tr>
+            <tr><td class="filename">{% ... -%}</td><td>タグの<strong>後ろ</strong>の空白・改行を除去</td></tr>
+            <tr><td class="filename">{%- ... -%}</td><td>タグの<strong>前後両方</strong>を除去（このPJで最も多用）</td></tr>
+            <tr><td class="filename">{{- ... -}}</td><td>変数出力の前後の空白も除去できる</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section">
+        <h3>空白が問題になるケース</h3>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;margin-bottom:12px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">❌ CSS 変数の値に余分な空白が入る</p>
+          <div class="code-block">{% style %}
+  :root {
+    --color: {% render 'abi-variable__color', color: settings.color %};
+  }
+{% endstyle %}
+{%- comment -%} → --color:   #ff0000  ; のように空白が入ることがある {%- endcomment -%}</div>
+          <p style="color:#3dd68c;font-weight:700;margin:14px 0 10px;">✅ ハイフンで除去</p>
+          <div class="code-block">{% style %}
+  :root {
+    --color: {%- render 'abi-variable__color', color: settings.color -%};
+  }
+{% endstyle %}</div>
+        </div>
+        <div style="background:rgba(91,141,239,0.07);border:1px solid rgba(91,141,239,0.3);border-radius:10px;padding:14px 18px;font-size:13px;">
+          <p style="color:#5b8def;font-weight:700;margin-bottom:8px;">📌 このPJでの慣習</p>
+          <p style="color:var(--muted);">
+            <code>abi-component__</code> や <code>abi-variable__</code> スニペットはほぼすべて
+            <code>{%- render ... -%}</code> 形式で呼ばれています。
+            自分でスニペットを追加する場合も <code>{%- -%}</code> を使う統一ルールにすると
+            意図しない空白バグを防げます。
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- スニペット詳細モーダル -->
+<div class="snippet-modal-overlay" id="snippetModal" onclick="if(event.target===this)closeModal()">
+  <div class="snippet-modal">
+    <button class="snippet-modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modal-title"></h2>
+    <p class="modal-desc" id="modal-desc"></p>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1e2330', primaryTextColor: '#e2e8f0', primaryBorderColor: '#2a3045',
+      lineColor: '#5b8def', secondaryColor: '#161922', tertiaryColor: '#131720',
+      background: '#0d0f14', mainBkg: '#1a2035', nodeBorder: '#2a3045',
+      clusterBkg: '#161922', titleColor: '#e2e8f0', edgeLabelBackground: '#1e2330',
+      fontFamily: 'JetBrains Mono, monospace',
+    }
+  });
+  // スニペット詳細データ
+  const snippetDetails = {};
+
+  function registerSnippet(id, data) {
+    snippetDetails[id] = data;
+  }
+
+  function openModal(id) {
+    const d = snippetDetails[id];
+    if (!d) return;
+    document.getElementById('modal-title').textContent = d.name;
+    document.getElementById('modal-desc').textContent = d.desc;
+
+    let html = '';
+
+    // 引数テーブル
+    if (d.args && d.args.length) {
+      html += '<h3>引数（パラメーター）</h3>';
+      html += '<table class="arg-table"><thead><tr><th>引数名</th><th>必須</th><th>型・値</th><th>説明</th></tr></thead><tbody>';
+      d.args.forEach(a => {
+        html += `<tr>
+          <td><span class="arg-name">${a.name}</span></td>
+          <td><span class="arg-req ${a.req ? 'req' : 'opt'}">${a.req ? '必須' : '任意'}</span></td>
+          <td style="color:var(--accent3);font-family:'JetBrains Mono',monospace;font-size:12px">${a.type}</td>
+          <td style="color:var(--muted)">${a.desc}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+    }
+
+    // render例
+    if (d.examples && d.examples.length) {
+      d.examples.forEach(ex => {
+        html += `<h3>${ex.label}</h3>`;
+        if (ex.note) html += `<p style="font-size:13px;color:var(--muted);margin-bottom:8px">${ex.note}</p>`;
+        html += `<div class="code-block">${escHtml(ex.code)}</div>`;
+      });
+    }
+
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('snippetModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('snippetModal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ─── abi-component__ 詳細データ ───
+  // ファイルを受け取り次第、args / examples を埋めていく
+  const _pending = { args: [], examples: [{ label: 'render 例', note: 'ファイル添付後に詳細を追加予定', code: '{% render \'...\' %}' }] };
+
+  ['component__blog','component__bredcrumb','component__collections_list',
+   'component__contact_form','component__language_switcher','component__linklist',
+   'component__metaobject_richtext','component__product_price','component__slider',
+   'component__sns','component__store_logo','component__text_title',
+   'component__yprox','component__pages_contact','component__form_status',
+   'component__structured_data','component__link'].forEach(id => {
+    const nameMap = {
+      'component__blog': 'abi-component__blog.liquid',
+      'component__bredcrumb': 'abi-component__bredcrumb.liquid',
+      'component__collections_list': 'abi-component__collections_list.liquid',
+      'component__contact_form': 'abi-component__contact_form_*.liquid',
+      'component__language_switcher': 'abi-component__language-switcher.liquid',
+      'component__linklist': 'abi-component__linklist_*.liquid',
+      'component__metaobject_richtext': 'abi-component__metaobject_richtext*.liquid',
+      'component__product_price': 'abi-component__product-price.liquid',
+      'component__slider': 'abi-component__slider.liquid',
+      'component__sns': 'abi-component__sns.liquid',
+      'component__store_logo': 'abi-component__store_logo.liquid',
+      'component__text_title': 'abi-component__text.liquid / title.liquid',
+      'component__yprox': 'abi-component__yprox-search-form.liquid',
+      'component__pages_contact': 'abi-component__pages_contact.liquid',
+      'component__form_status': 'abi-component__form-status.liquid',
+      'component__structured_data': 'abi-component__article_structured_data.liquid',
+      'component__link': 'abi-component__link.liquid',
+    };
+    registerSnippet(id, { name: nameMap[id] || id, desc: '詳細情報を追加予定です。対象ファイルを添付してください。', ..._pending });
+  });
+
+  // ─── 詳細入力済みスニペット ───
+  // ↓ ここにファイルを受け取り次第追加していく
+
+  registerSnippet('component__text_title', {
+    name: 'abi-component__title.liquid',
+    desc: 'セクションのタイトルブロックを出力する汎用コンポーネント。type の値によって「TOPページ用（__main）」「下層・ブロック内用（__lower）」「フリーテキスト（unspecified）」の3モードに自動切り替え。show が truthy かつ main_text または sub_text が存在する場合のみ出力される。',
+    args: [
+      { name: 'show',               req: true,  type: 'truthy',               desc: 'このフラグが truthy でないと何も出力されない。section.settings の show 系変数を渡す。' },
+      { name: 'type',               req: true,  type: 'string',               desc: '"lower--1" など lower-- で始まる → __lower、それ以外 → __main、"unspecified" → フリーテキストモード。' },
+      { name: 'main_text',          req: false, type: 'string',               desc: 'メインテキスト。改行は newline_to_br で変換。' },
+      { name: 'sub_text',           req: false, type: 'string',               desc: 'サブテキスト（キャッチコピー等）。' },
+      { name: 'html_tag',           req: false, type: 'h1〜h6 / p 等',        desc: '出力する HTML タグ。' },
+      { name: 'wrp_html',           req: false, type: 'string',               desc: 'ラッパーの HTML タグ（__lower モードのみ）。' },
+      { name: 'color',              req: false, type: 'string',               desc: 'テキストカラー。abi-variable__text_color に渡される。' },
+      { name: 'center',             req: false, type: 'truthy',               desc: '渡すと u-align_t--center クラスが付与されて中央揃えになる。' },
+      { name: 'mt_pc',              req: false, type: 'number / string',      desc: 'PC のマージントップ値。' },
+      { name: 'mt_sp',              req: false, type: 'number / string',      desc: 'SP のマージントップ値。' },
+      { name: 'add_id',             req: false, type: 'string',               desc: 'セクション固有 ID（省略時は内部で自動生成）。' },
+      { name: 'add_class',          req: false, type: 'string',               desc: 'セクション固有クラス（省略時は内部で自動生成）。' },
+      { name: 'add_data_attribute', req: false, type: 'string',               desc: 'data-* 属性など追加のカスタム属性文字列。' },
+      { name: 'shopify_attributes', req: false, type: 'shopify_attributes',   desc: 'カスタマイザー編集用の Shopify 属性。block.shopify_attributes を渡す。' },
+    ],
+    examples: [
+      {
+        label: '⚠️ 出力される前に必ずチェック',
+        note: 'show が falsy、または main_text と sub_text が両方 blank の場合、何も出力されません。',
+        code:
+`// ✅ 出力される
+show = true  かつ  main_text = "タイトル"
+
+// ❌ 出力されない
+show = false
+show = true  かつ  main_text = blank  かつ  sub_text = blank`
+      },
+      {
+        label: 'モード分岐と HTML 出力イメージ',
+        note: 'type の値によって呼ばれるスニペットと CSS クラスが変わります。',
+        code:
+`// ① type = "type1"（lower-- を含まない）→ __main が呼ばれる
+<div class="c-title--type1 [固有クラス] [mt] [color]" [id]>
+  <span class="c-title--type1__main">メインテキスト</span>
+  <span class="c-title--type1__sub">サブテキスト</span>
+</div>
+
+// ② type = "lower--1"（lower-- で始まる）→ __lower が呼ばれる
+<div class="[wrp_html]">
+  <h2 class="c-title_lower--1 [固有クラス] [mt] [color]" [id]>
+    <span>メインテキスト</span>
+    <span class="c-title_lower--1__sub">サブテキスト</span>
+  </h2>
+</div>
+
+// ③ type = "unspecified" → フリーテキストモード
+<h2 class="c-free_title [mt] [color] [固有クラス]" [id]>
+  <span>メインテキスト</span>
+  <span>サブテキスト</span>
+</h2>`
+      },
+      {
+        label: 'render 例（TOPページ用 __main モード）',
+        note: '最もよく使うパターン。type にセクション設定値を渡す。',
+        code:
+`{%- render 'abi-component__title' ,
+  show: section.settings.show_title ,
+  type: section.settings.title_type ,
+  html_tag: 'h2' ,
+  main_text: section.settings.title ,
+  sub_text: section.settings.sub_title ,
+  color: section.settings.title_color ,
+  center: section.settings.title_center ,
+  mt_pc: section.settings.mt_pc ,
+  mt_sp: section.settings.mt_sp ,
+  shopify_attributes: block.shopify_attributes
+-%}`
+      },
+      {
+        label: 'render 例（下層ページ用 __lower モード）',
+        note: 'type に "lower--1" 等を渡す。wrp_html でラッパータグを指定。',
+        code:
+`{%- render 'abi-component__title' ,
+  show: section.settings.show_title ,
+  type: 'lower--1' ,
+  wrp_html: 'div' ,
+  html_tag: 'h2' ,
+  main_text: section.settings.title ,
+  sub_text: section.settings.sub_title ,
+  color: section.settings.title_color ,
+  mt_pc: section.settings.mt_pc ,
+  mt_sp: section.settings.mt_sp
+-%}`
+      },
+      {
+        label: 'render 例（フリーテキスト unspecified モード）',
+        note: 'CSS クラスに縛られず c-free_title で出力したい場合。',
+        code:
+`{%- render 'abi-component__title' ,
+  show: section.settings.show_title ,
+  type: 'unspecified' ,
+  html_tag: 'p' ,
+  main_text: section.settings.title ,
+  sub_text: section.settings.sub_title
+-%}`
+      },
+    ]
+  });
+
+  function show(id, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    el.classList.add('active');
+  }
+</script>
+</body>
+</html>
