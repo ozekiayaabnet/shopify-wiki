@@ -8,8 +8,8 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
   :root {
-    --bg: #0d0f14; --surface: #161922; --surface2: #1e2330; --border: #2a3045;
-    --accent: #5b8def; --accent2: #3dd68c; --accent3: #f5a623; --text: #e2e8f0; --muted: #7a8499;
+    --bg: #f0f2f5; --surface: #ffffff; --surface2: #e8eaf0; --border: #d0d4de;
+    --accent: #3a6fd8; --accent2: #1a9e6a; --accent3: #c07a10; --text: #1e2433; --muted: #5a6480;
     --tag-liquid: #ff6b6b; --tag-css: #4ecdc4; --tag-js: #ffe66d; --tag-json: #a29bfe; --tag-sh: #f5a623;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -17,9 +17,35 @@
   .layout { display: flex; min-height: 100vh; }
   .sidebar { width: 270px; min-width: 270px; background: var(--surface); border-right: 1px solid var(--border); padding: 24px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   .sidebar-logo { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .sidebar-logo a { text-decoration: none; color: inherit; display: block; cursor: pointer; }
+  .sidebar-logo a:hover h1 { color: var(--accent); }
   .sidebar-logo .badge { background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; letter-spacing: 1px; text-transform: uppercase; display: inline-block; margin-bottom: 6px; }
-  .sidebar-logo h1 { font-size: 15px; font-weight: 700; }
+  .sidebar-logo h1 { font-size: 15px; font-weight: 700; transition: color .15s; }
   .sidebar-logo p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  /* 検索ボックス */
+  .search-wrap { position: relative; padding: 14px 20px 16px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .search-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px 9px 34px; color: var(--text); font-size: 13px; outline: none; transition: border-color .15s; }
+  .search-input:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 32px; top: 23px; color: var(--muted); font-size: 13px; pointer-events: none; }
+  .search-results { position: absolute; top: 100%; left: 14px; right: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; max-height: 420px; overflow-y: auto; box-shadow: 0 12px 32px rgba(0,0,0,0.12); z-index: 200; display: none; }
+  .search-results.open { display: block; }
+  .search-result-item { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .search-result-item:last-child { border-bottom: none; }
+  .search-result-item:hover, .search-result-item.selected { background: var(--surface2); }
+  .search-result-page { font-size: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .search-result-snippet { font-size: 12px; color: var(--text); line-height: 1.5; }
+  .search-result-snippet mark { background: rgba(245,166,35,0.35); color: #fff; border-radius: 2px; padding: 0 1px; }
+  .search-empty { padding: 16px 14px; font-size: 12px; color: var(--muted); text-align: center; }
+  /* ホームページ */
+  .home-hero { padding: 8px 0 28px; }
+  .home-hero h2 { font-size: 24px; margin-bottom: 8px; }
+  .home-hero p { font-size: 14px; color: var(--muted); }
+  .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 14px; }
+  .home-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .home-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .home-card .icon { font-size: 20px; margin-bottom: 8px; display: block; }
+  .home-card .title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .home-card .group { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
   .nav-group { margin-bottom: 4px; }
   .nav-group-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); padding: 8px 20px 4px; }
   .nav-item { display: block; padding: 7px 20px; font-size: 13px; color: var(--muted); text-decoration: none; cursor: pointer; border-left: 3px solid transparent; transition: all 0.15s; }
@@ -47,29 +73,29 @@
   .tag.js { background: rgba(255,230,109,0.15); color: var(--tag-js); }
   .tag.json { background: rgba(162,155,254,0.15); color: var(--tag-json); }
   .tag.sh { background: rgba(245,166,35,0.15); color: var(--tag-sh); }
-  .tag.abi { background: rgba(91,141,239,0.15); color: var(--accent); }
+  .tag.abi { background: rgba(58,111,216,0.12); color: var(--accent); }
   .file-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .file-table th { text-align: left; padding: 10px 14px; background: var(--surface2); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); }
   .file-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
   .file-table tr:hover td { background: var(--surface2); }
   .file-table .filename { font-family: 'JetBrains Mono', monospace; color: var(--accent2); font-size: 12px; }
-  .info-box { background: rgba(91,141,239,0.08); border: 1px solid rgba(91,141,239,0.25); border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #a8bde8; margin-bottom: 16px; }
+  .info-box { background: rgba(58,111,216,0.07); border: 1px solid rgba(58,111,216,0.25); border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #2a4a8a; margin-bottom: 16px; }
   .info-box strong { color: var(--accent); }
-  .warn-box { background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.25); border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #d4a84b; margin-bottom: 16px; }
+  .warn-box { background: rgba(192,122,16,0.08); border: 1px solid rgba(192,122,16,0.3); border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #7a4e0a; margin-bottom: 16px; }
   .warn-box strong { color: var(--accent3); }
   code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: var(--surface2); padding: 1px 6px; border-radius: 4px; color: var(--accent2); }
   .page { display: none; }
   .page.active { display: block; }
   .prefix-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
   .prefix-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid; }
-  .badge-blue { background: rgba(91,141,239,0.1); border-color: rgba(91,141,239,0.3); color: #5b8def; }
+  .badge-blue { background: rgba(58,111,216,0.08); border-color: rgba(91,141,239,0.3); color: #5b8def; }
   .badge-green { background: rgba(61,214,140,0.1); border-color: rgba(61,214,140,0.3); color: #3dd68c; }
   .badge-orange { background: rgba(245,166,35,0.1); border-color: rgba(245,166,35,0.3); color: #f5a623; }
   .section-divider { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
   .component-card.has-detail { cursor: pointer; }
   .component-card.has-detail:hover { border-color: var(--accent); background: var(--surface2); }
   .component-card.has-detail .detail-hint { font-size: 10px; color: var(--accent); margin-top: 8px; opacity: 0.8; }
-  .snippet-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 1000; align-items: center; justify-content: center; }
+  .snippet-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; align-items: center; justify-content: center; }
   .snippet-modal-overlay.open { display: flex; }
   .snippet-modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; padding: 36px 40px; position: relative; }
   .snippet-modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; }
@@ -84,9 +110,9 @@
   .arg-table tr:hover td { background: var(--surface2); }
   .arg-name { font-family: 'JetBrains Mono', monospace; color: var(--accent2); font-size: 12px; }
   .arg-req { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-  .req { background: rgba(255,107,107,0.15); color: #ff6b6b; }
-  .opt { background: rgba(122,132,153,0.15); color: var(--muted); }
-  .code-block { background: #0a0c10; border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #a8d8a8; line-height: 1.8; overflow-x: auto; white-space: pre; margin-top: 4px; }
+  .req { background: rgba(200,50,50,0.1); color: #c03030; }
+  .opt { background: rgba(90,100,128,0.1); color: var(--muted); }
+  .code-block { background: #1e2433; border: 1px solid #2e3550; border-radius: 8px; padding: 16px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #a8d8a8; line-height: 1.8; overflow-x: auto; white-space: pre; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -94,9 +120,17 @@
 
   <nav class="sidebar">
     <div class="sidebar-logo">
-      <span class="badge">Wiki</span>
-      <h1>Shopify Theme (abi)</h1>
-      <p>プロジェクト構造ドキュメント</p>
+      <a onclick="show('home',this)">
+        <span class="badge">Wiki</span>
+        <h1>Shopify Theme (abi)</h1>
+        <p>プロジェクト構造ドキュメント</p>
+      </a>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-input" id="searchInput" placeholder="ページ内容を検索..." autocomplete="off"
+        oninput="onSearchInput(this.value)" onkeydown="onSearchKeydown(event)">
+      <div class="search-results" id="searchResults"></div>
     </div>
     <div class="nav-group">
       <div class="nav-group-label">運用ファイル</div>
@@ -120,10 +154,39 @@
       <a class="nav-item" onclick="show('tip_assign',this)"><span class="icon">💡</span>assign は上書きされる</a>
       <a class="nav-item" onclick="show('tip_url',this)"><span class="icon">💡</span>asset_url と file_url の違い</a>
       <a class="nav-item" onclick="show('tip_whitespace',this)"><span class="icon">💡</span>whitespace control</a>
+      <a class="nav-item" onclick="show('tip_theme_asset_url',this)"><span class="icon">💡</span>テーマIDと asset_url の仕組み</a>
+      <a class="nav-item" onclick="show('tip_preview_url',this)"><span class="icon">💡</span>下書きテーマで下層ページを直接プレビュー</a>
+      <a class="nav-item" onclick="show('tip_blog_shortcode',this)"><span class="icon">💡</span>ブログ記事内にショートコードで商品情報を埋め込む</a>
     </div>
   </nav>
 
   <main class="main">
+
+    <!-- Home -->
+    <div id="home" class="page active">
+      <div class="home-hero">
+        <h2>👋 Shopify Theme (abi) Wiki</h2>
+        <p>プロジェクトの構造・運用ルール・実装Tipsをまとめたチーム用リファレンスです。左の検索ボックスからキーワード検索もできます。</p>
+      </div>
+      <div class="home-grid">
+        <div class="home-card" onclick="show('scripts', findNavEl('scripts'))"><span class="icon">⚡</span><div class="title">デプロイ・管理スクリプト使用時の注意点</div><div class="group">運用ファイル</div></div>
+        <div class="home-card" onclick="show('build_overview', findNavEl('build_overview'))"><span class="icon">🔧</span><div class="title">ビルド構成・概要</div><div class="group">ビルド環境</div></div>
+        <div class="home-card" onclick="show('sass', findNavEl('sass'))"><span class="icon">🎨</span><div class="title">Sass 構成</div><div class="group">ビルド環境</div></div>
+        <div class="home-card" onclick="show('js_src', findNavEl('js_src'))"><span class="icon">⚙️</span><div class="title">JS ソース</div><div class="group">ビルド環境</div></div>
+        <div class="home-card" onclick="show('header_footer', findNavEl('header_footer'))"><span class="icon">🏠</span><div class="title">ヘッダー・フッター修正に関して</div><div class="group">テーマ本体</div></div>
+        <div class="home-card" onclick="show('sections', findNavEl('sections'))"><span class="icon">🧩</span><div class="title">Sections</div><div class="group">テーマ本体</div></div>
+        <div class="home-card" onclick="show('snippets', findNavEl('snippets'))"><span class="icon">✂️</span><div class="title">Snippets</div><div class="group">テーマ本体</div></div>
+        <div class="home-card" onclick="show('layout', findNavEl('layout'))"><span class="icon">🖼️</span><div class="title">Layout / Templates</div><div class="group">テーマ本体</div></div>
+        <div class="home-card" onclick="show('assets', findNavEl('assets'))"><span class="icon">🎨</span><div class="title">Assets に関して</div><div class="group">テーマ本体</div></div>
+        <div class="home-card" onclick="show('tip_render', findNavEl('tip_render'))"><span class="icon">💡</span><div class="title">render と section の違い</div><div class="group">Tips</div></div>
+        <div class="home-card" onclick="show('tip_assign', findNavEl('tip_assign'))"><span class="icon">💡</span><div class="title">assign は上書きされる</div><div class="group">Tips</div></div>
+        <div class="home-card" onclick="show('tip_url', findNavEl('tip_url'))"><span class="icon">💡</span><div class="title">asset_url と file_url の違い</div><div class="group">Tips</div></div>
+        <div class="home-card" onclick="show('tip_whitespace', findNavEl('tip_whitespace'))"><span class="icon">💡</span><div class="title">whitespace control</div><div class="group">Tips</div></div>
+        <div class="home-card" onclick="show('tip_theme_asset_url', findNavEl('tip_theme_asset_url'))"><span class="icon">💡</span><div class="title">テーマIDと asset_url の仕組み</div><div class="group">Tips</div></div>
+        <div class="home-card" onclick="show('tip_preview_url', findNavEl('tip_preview_url'))"><span class="icon">💡</span><div class="title">下書きテーマで下層ページを直接プレビュー</div><div class="group">Tips</div></div>
+        <div class="home-card" onclick="show('tip_blog_shortcode', findNavEl('tip_blog_shortcode'))"><span class="icon">💡</span><div class="title">ブログ記事内にショートコードで商品情報を埋め込む</div><div class="group">Tips</div></div>
+      </div>
+    </div>
 
     <!-- ④ Sections -->
     <div id="sections" class="page">
@@ -454,75 +517,47 @@
       <div class="section">
         <h3>theme.liquid 構造マップ</h3>
         <div class="info-box">💡 すべてのページでレンダリングされる外枠です。<strong>content_for_layout</strong> の位置に各テンプレートの内容が挿入されます。</div>
-        <div class="mermaid-box"><div class="mermaid">
-graph TD
-    HTML["html タグ
-no-js / is-login_status クラス
-lang / data-page_type 属性"]
 
-    HTML --> HEAD["HEAD ブロック"]
-    HTML --> BODY["BODY ブロック
-id=ptop / class=pages-body--ページ種別"]
+        <div class="code-block">&lt;html&gt;
+  class: no-js / is-login_status
+  lang / data-page_type 属性</div>
 
-    HEAD --> H1["1 メタ情報
-charset / viewport / canonical / favicon"]
-    HEAD --> H2["2 title 生成
-ページ種別ごとに動的構築
-カテゴリ階層・タグ・ページ番号付与"]
-    HEAD --> H3["3 meta description
-ページ種別ごとに settings 値を切り替え"]
-    HEAD --> H4["4 OGP メタタグ
-abi-templates__meta-tags"]
-    HEAD --> H5["5 コア JS 読み込み defer
-constants.js / pubsub.js / global.js"]
-    HEAD --> H6["6 content_for_header
-アプリの head 注入ポイント"]
-    HEAD --> H7["7 フォント設定
-本文・見出し・英字 の 3種
-重複を除外して font_face 出力"]
-    HEAD --> H8["8 CSS カスタムプロパティ
---abi-color / --abi-font-family
---page-width / --card など 60以上"]
-    HEAD --> H9["9 CSS リセット インライン
-独自リセット + Dawn 標準変数"]
-    HEAD --> H10["10 CSS 読み込み
-base.css / abi-style / cart-notification.css"]
-    HEAD --> H11["11 フォント preload
-システムフォント以外"]
-    HEAD --> H12["12 JS 初期化 インライン
-no-js 削除 / jQuery 3.4.1 / Slick.js"]
-    HEAD --> H13["13 スライダーライブラリ
-Splide・Swiper はコメントアウト中
-現在は Slick で稼働"]
+        <div class="section-divider" style="margin-top:20px;">HEAD ブロック</div>
+        <table class="file-table">
+          <thead><tr><th>#</th><th>内容</th><th>詳細</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>メタ情報</td><td>charset / viewport / canonical / favicon</td></tr>
+            <tr><td>2</td><td>title 生成</td><td>ページ種別ごとに動的構築。カテゴリ階層・タグ・ページ番号付与</td></tr>
+            <tr><td>3</td><td>meta description</td><td>ページ種別ごとに settings 値を切り替え</td></tr>
+            <tr><td>4</td><td>OGP メタタグ</td><td class="filename">abi-templates__meta-tags</td></tr>
+            <tr><td>5</td><td>コア JS 読み込み（defer）</td><td class="filename">constants.js / pubsub.js / global.js</td></tr>
+            <tr><td>6</td><td>content_for_header</td><td>アプリの head 注入ポイント</td></tr>
+            <tr><td>7</td><td>フォント設定</td><td>本文・見出し・英字 の3種。重複を除外して font_face 出力</td></tr>
+            <tr><td>8</td><td>CSS カスタムプロパティ</td><td><code>--abi-color</code> / <code>--abi-font-family</code> / <code>--page-width</code> / <code>--card</code> など60以上</td></tr>
+            <tr><td>9</td><td>CSS リセット（インライン）</td><td>独自リセット + Dawn 標準変数</td></tr>
+            <tr><td>10</td><td>CSS 読み込み</td><td class="filename">base.css / abi-style / cart-notification.css</td></tr>
+            <tr><td>11</td><td>フォント preload</td><td>システムフォント以外</td></tr>
+            <tr><td>12</td><td>JS 初期化（インライン）</td><td>no-js 削除 / jQuery 3.4.1 / Slick.js</td></tr>
+            <tr style="background:rgba(255,107,107,0.06)"><td>13</td><td style="color:#ff6b6b;">⚠️ スライダーライブラリ</td><td style="color:#ff6b6b;">Splide・Swiper はコメントアウト中。現在は Slick で稼働</td></tr>
+          </tbody>
+        </table>
 
-    BODY --> B1["sections abi-json__header
-ヘッダー JSON セクション"]
-    BODY --> MAIN["main MainContent
-l-main / pages-ページ種別"]
-    MAIN --> M1["abi-contents_first_contents
-先頭コンテンツ 年齢確認等"]
-    MAIN --> M2["abi-contents_before
-コンテンツ直前の挿入物"]
-    MAIN --> M3["content_for_layout
-テンプレートの内容がここに入る"]
-    BODY --> B2["sections abi-json__footer
-フッター JSON セクション"]
-    BODY --> B3["abi-modal / abi-templates__cart_notification
-モーダル・カート追加通知"]
-    BODY --> B4["window.routes など
-JS グローバル変数の定義"]
-    BODY --> B5["search-form.js / predictive-search.js
-common.min.js / common_blog.min.js"]
-    BODY --> B6["最近チェックした商品
-product ページのみ実行"]
-
-    style HTML fill:#1e2330,stroke:#5b8def,color:#5b8def
-    style HEAD fill:#1a2035,stroke:#f5a623,color:#f5a623
-    style BODY fill:#1a2035,stroke:#f5a623,color:#f5a623
-    style MAIN fill:#1a2035,stroke:#a29bfe,color:#a29bfe
-    style M3 fill:#1a2035,stroke:#3dd68c,color:#3dd68c
-    style H13 fill:#1a2035,stroke:#ff6b6b,color:#ff6b6b
-        </div></div>
+        <div class="section-divider" style="margin-top:20px;">BODY ブロック</div>
+        <table class="file-table">
+          <thead><tr><th>#</th><th>内容</th><th>詳細</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>ヘッダー JSON セクション</td><td class="filename">sections abi-json__header</td></tr>
+            <tr><td colspan="3" style="padding-top:14px;padding-bottom:4px;color:var(--accent);font-weight:700;font-size:12px;">main #MainContent（class: l-main / pages-ページ種別）</td></tr>
+            <tr><td>2-1</td><td style="padding-left:24px;">先頭コンテンツ</td><td class="filename">abi-contents_first_contents（年齢確認等）</td></tr>
+            <tr><td>2-2</td><td style="padding-left:24px;">コンテンツ直前の挿入物</td><td class="filename">abi-contents_before</td></tr>
+            <tr style="background:rgba(61,214,140,0.06)"><td>2-3</td><td style="padding-left:24px;color:#3dd68c;">★ テンプレートの内容</td><td class="filename" style="color:#3dd68c;">content_for_layout</td></tr>
+            <tr><td>3</td><td>フッター JSON セクション</td><td class="filename">sections abi-json__footer</td></tr>
+            <tr><td>4</td><td>モーダル・カート追加通知</td><td class="filename">abi-modal / abi-templates__cart_notification</td></tr>
+            <tr><td>5</td><td>JS グローバル変数の定義</td><td class="filename">window.routes など</td></tr>
+            <tr><td>6</td><td>検索・共通 JS 読み込み</td><td class="filename">search-form.js / predictive-search.js / common.min.js / common_blog.min.js</td></tr>
+            <tr><td>7</td><td>最近チェックした商品</td><td>product ページのみ実行</td></tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="section">
@@ -835,27 +870,30 @@ product ページのみ実行"]
       <div class="warn-box">⚠️ <strong>files/ は直接 Shopify にデプロイしません。</strong> 必ず Gulp ビルド → html/assets/ に出力してから shopify_push してください。</div>
       <div class="section">
         <h3>ビルドフロー</h3>
-        <div class="mermaid-box"><div class="mermaid">
-flowchart TD
-    SASS_SRC["📁 files/sass/\nSCSS ソース"]:::src
-    JS_SRC["📁 files/js/\nJS ソース"]:::src
-    GULP["⚙️ gulpfile.js\n（Gulp タスク）"]:::build
-    CSS_OUT["📄 html/assets/style.css.liquid\nhtml/assets/component-*.css 等"]:::out
-    JS_OUT["📄 html/assets/global.js\nhtml/assets/*.min.js 等"]:::out
-    PUSH["🚀 shopify_push\nShopify へアップロード"]:::deploy
-
-    SASS_SRC --> GULP
-    JS_SRC --> GULP
-    GULP -->|"sass コンパイル"| CSS_OUT
-    GULP -->|"JS バンドル・minify"| JS_OUT
-    CSS_OUT --> PUSH
-    JS_OUT --> PUSH
-
-    classDef src fill:#1a2035,stroke:#3dd68c,color:#3dd68c
-    classDef build fill:#1a2035,stroke:#f5a623,color:#f5a623
-    classDef out fill:#1a2035,stroke:#4ecdc4,color:#4ecdc4
-    classDef deploy fill:#1a2035,stroke:#5b8def,color:#5b8def
-        </div></div>
+        <table class="file-table">
+          <thead><tr><th>STEP</th><th>入力</th><th>処理</th><th>出力</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td class="filename">files/sass/<br>（SCSS ソース）</td>
+              <td>Gulp タスクで Sass コンパイル</td>
+              <td class="filename">html/assets/style.css.liquid<br>html/assets/component-*.css 等</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td class="filename">files/js/<br>（JS ソース）</td>
+              <td>Gulp タスクで JS バンドル・minify</td>
+              <td class="filename">html/assets/global.js<br>html/assets/*.min.js 等</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td class="filename">html/assets/ の生成物</td>
+              <td><code>shopify_push</code> 実行</td>
+              <td>Shopify へアップロード</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="warn-box" style="margin-top:14px;">⚠️ <code>gulpfile.js</code> が Sass コンパイルと JS バンドルの両方を担っています。<code>files/</code> 配下を直接編集しても、Gulp を通さない限り <code>html/assets/</code> には反映されません。</div>
       </div>
       <div class="section">
         <h3>設定ファイル</h3>
@@ -869,25 +907,19 @@ flowchart TD
       </div>
       <div class="section">
         <h3>files/ ディレクトリ構造</h3>
-        <div class="mermaid-box"><div class="mermaid">
-graph TD
-    FILES["📁 files/"]:::root
-    FILES --> GULP2["gulpfile.js\npackage.json"]:::file
-    FILES --> IMAGES["📁 images/\nguide/ 画像素材"]:::dir
-    FILES --> JS2["📁 js/\nJS ソースファイル群"]:::dir
-    FILES --> SASS2["📁 sass/\nSCSS ソースファイル群"]:::dir
-
-    SASS2 --> SF["sass/style.scss\n（メインエントリ）"]:::file
-    SASS2 --> SFD["sass/foundation/\n_variable / _mixin / _base 等"]:::dir
-    SASS2 --> SFL["sass/layout/\n_header / _footer / _main"]:::dir
-    SASS2 --> SFO["sass/object/\ncomponent / project / scope / utility"]:::dir
-    SASS2 --> SFP["sass/[page].scss\ncart / collection / product 等"]:::file
-
-    classDef root fill:#1e2330,stroke:#5b8def,color:#5b8def,font-weight:bold
-    classDef dir fill:#1a2035,stroke:#3dd68c,color:#3dd68c
-    classDef file fill:#131720,stroke:#2a3045,color:#7a8499
-    class FILES root
-        </div></div>
+        <table class="file-table">
+          <thead><tr><th>パス</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">files/gulpfile.js<br>files/package.json</td><td>Gulp タスク定義・npm 依存パッケージ</td></tr>
+            <tr><td class="filename">files/images/</td><td>guide/ 等の画像素材</td></tr>
+            <tr><td class="filename">files/js/</td><td>JS ソースファイル群</td></tr>
+            <tr><td class="filename">files/sass/style.scss</td><td>メインエントリ</td></tr>
+            <tr><td class="filename">files/sass/foundation/</td><td>_variable / _mixin / _base 等</td></tr>
+            <tr><td class="filename">files/sass/layout/</td><td>_header / _footer / _main</td></tr>
+            <tr><td class="filename">files/sass/object/</td><td>component / project / scope / utility</td></tr>
+            <tr><td class="filename">files/sass/[page].scss</td><td>cart / collection / product 等のページ別エントリ</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -902,24 +934,36 @@ graph TD
       <div class="section">
         <h3>ディレクトリ構成</h3>
         <div class="info-box">💡 <code>style.scss</code> がメインエントリです。各ページ専用エントリ（product.scss 等）は必要な partial だけを @use してコンパイルします。</div>
-        <div class="mermaid-box"><div class="mermaid">
-graph TD
-    ROOT["sass/"]
-    ROOT --> STYLE["style.scss\n全ページ共通エントリ"]
-    ROOT --> PAGE["ページ別エントリ\nproduct / cart / collection 等"]
-    ROOT --> FWD["まとめファイル\n_component / _layout / _project\n_utility / _splide / _swiper"]
-    ROOT --> F["foundation/\n_variable / _mixin / _functions\n_base / _placeholder"]
-    ROOT --> L["layout/\n_header / _footer / _main"]
-    ROOT --> O["object/"]
-    O --> OC["component/\n汎用 UI パーツ（46ファイル）"]
-    O --> OP["project/\nセクション別スタイル（84ファイル）"]
-    O --> OS["scope/\nページスコープ（13ファイル）"]
-    O --> OU["utility/\nユーティリティクラス（21ファイル）"]
-
-    style ROOT fill:#1a2035,stroke:#f5a623,color:#f5a623
-    style O fill:#1a2035,stroke:#a29bfe,color:#a29bfe
-    style STYLE fill:#1a2035,stroke:#3dd68c,color:#3dd68c
-        </div></div>
+        <div class="code-block">sass/
+├── style.scss              … 全ページ共通エントリ（メイン）
+├── product.scss            … ページ別エントリ
+├── cart.scss
+├── collection.scss
+├── ...                     … 他ページ別エントリ
+├── _component.scss         … まとめファイル（@forward）
+├── _layout.scss
+├── _project.scss
+├── _utility.scss
+├── _splide.scss
+├── _swiper.scss
+│
+├── foundation/             … 基盤設定
+│   ├── _variable.scss
+│   ├── _mixin.scss
+│   ├── _functions.scss
+│   ├── _base.scss
+│   └── _placeholder.scss
+│
+├── layout/                 … レイアウト
+│   ├── _header.scss
+│   ├── _footer.scss
+│   └── _main.scss
+│
+└── object/
+    ├── component/          … 汎用 UI パーツ（46ファイル）
+    ├── project/            … セクション別スタイル（84ファイル）
+    ├── scope/              … ページスコープ（13ファイル）
+    └── utility/            … ユーティリティクラス（21ファイル）</div>
       </div>
 
       <div class="section">
@@ -1270,6 +1314,266 @@ graph TD
       </div>
     </div>
 
+    <!-- Tip: テーマIDと asset_url の仕組み -->
+    <div id="tip_theme_asset_url" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / Tips / テーマIDと asset_url の仕組み</div>
+        <h2>💡 テーマIDと asset_url の仕組み</h2>
+        <p>Shopify の各テーマには固有の <strong>テーマID</strong> が割り振られ、アセットの URL に組み込まれます。この仕組みを理解していないと、外部サイトでの画像参照が突然壊れる原因になります。</p>
+      </div>
+
+      <div class="section">
+        <h3>① 仕組み：テーマIDとは何か</h3>
+        <div class="info-box">💡 Shopify では公開中・下書き問わず、すべてのテーマに固有の数字（テーマID）が割り振られます。アセットの URL にはこの番号が含まれます。</div>
+
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">URL の構造は以下の通りです：</p>
+        <div class="code-block">https://[ショップドメイン]/cdn/shop/t/[テーマID]/assets/[ファイル名]?v=[バージョン番号]
+
+// 例：公開中テーマ（ID: 1）
+https://nozomi-resort.jp/cdn/shop/t/1/assets/style.css?v=182388352875098561021747620154
+
+// 例：下書きテーマA（ID: 7）
+https://nozomi-resort.jp/cdn/shop/t/7/assets/style.css?v=182388352875098561021747813378
+
+// 例：下書きテーマB（ID: 10）
+https://nozomi-resort.jp/cdn/shop/t/10/assets/style.css?v=30973230932439055081765502332</div>
+
+        <table class="file-table" style="margin-top:16px;">
+          <thead><tr><th>URL の構成要素</th><th>意味</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">t/[数字]/</td><td>テーマID。テーマごとに固有の番号。公開・下書き問わず存在する</td></tr>
+            <tr><td class="filename">assets/</td><td>そのテーマの html/assets/ フォルダの中身</td></tr>
+            <tr><td class="filename">?v=[数字]</td><td>ファイルのバージョン番号。ファイルを更新するたびに変わり、キャッシュを自動的に無効化する</td></tr>
+          </tbody>
+        </table>
+
+        <div class="info-box" style="margin-top:16px;">💡 <code>asset_url</code> フィルターは<strong>現在レンダリング中のテーマのID</strong>を自動的に使って URL を生成します。テーマを切り替えても常に正しいテーマのファイルを参照するので、テーマ内で使う分には問題ありません。</div>
+      </div>
+
+      <div class="section">
+        <h3>② 直書きが危険な理由</h3>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;margin-bottom:16px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">❌ アセット URL を直書きすると…</p>
+          <div class="code-block">// 外部サイトやメール等に直書きした場合
+&lt;img src="https://nozomi-resort.jp/cdn/shop/t/7/assets/banner.jpg"&gt;
+
+// → テーマID 7 の下書きテーマを削除すると即座に 404 になる
+// → 公開テーマを新しいものに差し替えた場合もテーマIDが変わり 404 になる</div>
+          <p style="color:var(--muted);margin-top:12px;">特に <strong>外部サイト・メールマガジン・QRコード・印刷物</strong> に Shopify のアセット URL を埋め込む場合は要注意です。テーマの操作が直接リンク切れにつながります。</p>
+        </div>
+
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">❌ Liquid 内で直書きしても同様の問題が起きる</p>
+          <div class="code-block">// ❌ テーマIDを直書き → テーマを切り替えると壊れる
+&lt;link href="https://nozomi-resort.jp/cdn/shop/t/7/assets/style.css"&gt;
+
+// ✅ asset_url を使う → 常に現在のテーマのURLが自動生成される
+{{ 'style.css' | asset_url | stylesheet_tag }}</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>③ 外部サイトから画像を参照するときの正しい方法</h3>
+        <div class="info-box">💡 「外部サイトで Shopify の画像を使いたいが URL が変わると困る」という場合は、<strong>assets/ ではなく管理画面のファイルにアップロード</strong>するのが正解です。</div>
+
+        <table class="file-table">
+          <thead><tr><th>アップロード先</th><th>URL の形式</th><th>テーマ削除の影響</th><th>外部参照</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>html/assets/<br><small style="color:var(--muted);">テーマのアセット</small></td>
+              <td class="filename">/cdn/shop/t/<strong>[テーマID]</strong>/assets/xxx</td>
+              <td style="color:#ff6b6b;">⚠️ テーマを削除すると消える</td>
+              <td style="color:#ff6b6b;">❌ 非推奨</td>
+            </tr>
+            <tr>
+              <td>管理画面 → コンテンツ → ファイル<br><small style="color:var(--muted);">ショップのファイル</small></td>
+              <td class="filename">/cdn/shop/files/xxx</td>
+              <td style="color:#3dd68c;">✅ テーマに依存しない</td>
+              <td style="color:#3dd68c;">✅ 推奨</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="code-block" style="margin-top:16px;">// ✅ 外部サイトから参照する画像は「管理画面 → コンテンツ → ファイル」にアップ
+// → URL は /cdn/shop/files/xxx の形式になり、テーマIDに依存しない
+
+https://nozomi-resort.jp/cdn/shop/files/banner.jpg
+// ↑ テーマを何度切り替えても、削除しても、このURLは変わらない</div>
+
+        <p style="font-size:13px;color:var(--muted);margin-top:12px;">Liquid 内で参照する場合は <code>| file_url</code> を使います（<code>asset_url</code> ではありません）。</p>
+      </div>
+
+      <div class="section">
+        <h3>④ 下書きテーマを安易に削除してはいけない</h3>
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:16px 20px;font-size:13px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:10px;">⚠️ 下書きテーマの assets/ を外部から参照している場合、テーマを削除すると即座にリンク切れになります</p>
+          <p style="color:var(--muted);margin-bottom:12px;">「古い下書きテーマだから消していいだろう」と削除した結果、外部サイトや過去のメールに埋め込まれた画像が一斉に壊れる事故が起きます。</p>
+          <p style="color:var(--muted);">削除前に必ず以下を確認してください：</p>
+        </div>
+
+        <table class="file-table" style="margin-top:16px;">
+          <thead><tr><th>確認項目</th><th>確認方法</th></tr></thead>
+          <tbody>
+            <tr><td>外部サイトにそのテーマのアセットURLが埋め込まれていないか</td><td>URL に <code>t/[削除対象のテーマID]/</code> が含まれているリンクを検索</td></tr>
+            <tr><td>メールマガジンに画像URLが直書きされていないか</td><td>過去のメールテンプレートを確認</td></tr>
+            <tr><td>印刷物・QRコードにURLが使われていないか</td><td>紙媒体・QRコードの参照先を確認</td></tr>
+            <tr><td>そのテーマ固有のファイル（assets/）に依存しているものがないか</td><td>assets/ フォルダの内容を公開テーマのものと比較</td></tr>
+          </tbody>
+        </table>
+
+        <div style="background:rgba(91,141,239,0.07);border:1px solid rgba(91,141,239,0.3);border-radius:10px;padding:14px 18px;font-size:13px;margin-top:16px;">
+          <p style="color:#5b8def;font-weight:700;margin-bottom:8px;">📌 根本的な解決策</p>
+          <p style="color:var(--muted);">外部から参照するファイルは最初から <strong>管理画面 → コンテンツ → ファイル</strong> にアップロードする運用にする。これだけでテーマの操作に引きずられるリンク切れ事故をすべて防げます。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tip: 下書きテーマで下層ページを直接プレビュー -->
+    <div id="tip_preview_url" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / Tips / 下書きテーマで下層ページを直接プレビュー</div>
+        <h2>💡 下書きテーマで下層ページを直接プレビュー</h2>
+        <p>管理画面の「プレビューをコピー」で取得できる <code>shopifypreview.com</code> のリンクは、常にTOPページに飛んでしまいます。商品ページや固定ページを直接共有したい場合の対処法です。</p>
+      </div>
+
+      <div class="section">
+        <h3>✅ 基本はこの方法：shopifypreview.com の URL にパスを追加する</h3>
+        <div class="info-box">💡 Copy link で取得した URL は、末尾に見たいページのパス（handle）を追加するだけで下層ページを直接開けます。<strong>認証不要・誰でも閲覧可能</strong>なので、社内共有・クライアント共有ともにこちらをメインで使ってください。</div>
+
+        <div class="code-block">// Copy link で取得した URL（常に TOP に飛ぶ）
+https://v88p0lz6bojb665z-88528322882.shopifypreview.com
+
+// ✅ 末尾にパスを追加するだけで下層ページが直接開ける
+https://v88p0lz6bojb665z-88528322882.shopifypreview.com/products/商品のhandle
+https://v88p0lz6bojb665z-88528322882.shopifypreview.com/collections/コレクションのhandle
+https://v88p0lz6bojb665z-88528322882.shopifypreview.com/pages/固定ページのhandle
+https://v88p0lz6bojb665z-88528322882.shopifypreview.com/blogs/news/記事のhandle</div>
+
+        <table class="file-table" style="margin-top:16px;">
+          <thead><tr><th>ページ種別</th><th>パスの形式</th></tr></thead>
+          <tbody>
+            <tr><td>商品詳細</td><td class="filename">/products/[商品のhandle]</td></tr>
+            <tr><td>コレクション</td><td class="filename">/collections/[コレクションのhandle]</td></tr>
+            <tr><td>固定ページ</td><td class="filename">/pages/[ページのhandle]</td></tr>
+            <tr><td>ブログ記事</td><td class="filename">/blogs/[ブログのhandle]/[記事のhandle]</td></tr>
+            <tr><td>カート</td><td class="filename">/cart</td></tr>
+          </tbody>
+        </table>
+
+        <p style="font-size:13px;color:var(--muted);margin-top:14px;">handle は管理画面の各商品・ページの編集画面下部「検索エンジンの表示」→「ウェブサイトのSEOを編集」で確認できます。</p>
+
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:14px 18px;font-size:13px;margin-top:16px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:8px;">⚠️ 有効期限は2日間</p>
+          <p style="color:var(--muted);">Copy link 発行から<strong>2日</strong>で期限切れになります。長期間使い回したい場合は、プレビューバーの🔗ボタンから新しいリンクを再発行してください（再発行しても古いリンクには影響しません）。</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>補足：カート〜決済まで確認したい場合（このPJでは使用頻度低め）</h3>
+        <div class="info-box">💡 このPJはカート機能をあまり使わないため基本的に不要ですが、参考として記載します。公開中ドメインの任意のページに <code>?preview_theme_id=[テーマID]</code> を付けると、<strong>チェックアウトを含めた動作確認</strong>ができます。</div>
+
+        <div class="code-block">https://nozomi-resort.jp/products/任意の商品?preview_theme_id=123456789
+
+// 既に ? がURLに含まれる場合は & でつなげる
+https://nozomi-resort.jp/products/任意の商品?variant=12345&preview_theme_id=123456789</div>
+
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:14px 18px;font-size:13px;margin-top:14px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:8px;">⚠️ 相手によってはログインを求められることがあります</p>
+          <p style="color:var(--muted);">この方法は Shopify 管理画面の認証が必要な「マーチャントプレビュー」という扱いです。共有相手が Shopify にログインできる立場（招待済みのスタッフ・コラボレーターなど）であれば問題ありませんが、そうでない場合はログイン画面に阻まれて見られないことがあります。社外・非ログインの相手には基本的に上記の方法①を使ってください。</p>
+        </div>
+
+        <div class="section-divider" style="margin-top:20px;">テーマIDの確認方法</div>
+        <table class="file-table">
+          <thead><tr><th>方法</th><th>手順</th></tr></thead>
+          <tbody>
+            <tr><td>管理画面から</td><td>オンラインストア → テーマ → 対象テーマで「プレビュー」をクリック → アドレスバーに表示される URL 内の数字</td></tr>
+            <tr><td>ブラウザコンソールから</td><td>プレビュー画面でデベロッパーツールを開き <code>window.Shopify.theme.id</code> を実行</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>使い分けまとめ</h3>
+        <table class="file-table">
+          <thead><tr><th></th><th>① shopifypreview.com + パス</th><th>② preview_theme_id パラメータ</th></tr></thead>
+          <tbody>
+            <tr><td>このPJでの推奨度</td><td style="color:#3dd68c;font-weight:700;">✅ 基本これでOK</td><td>カート確認が必要な時だけ</td></tr>
+            <tr><td>URL の見た目</td><td>専用ドメイン（shopifypreview.com）</td><td>本番と同じドメイン</td></tr>
+            <tr><td>チェックアウトのテスト</td><td style="color:#ff6b6b;">❌ 不可</td><td style="color:#3dd68c;">✅ 可能</td></tr>
+            <tr><td>有効期限</td><td><strong>2日間</strong></td><td><strong>30日間</strong></td></tr>
+            <tr><td>認証</td><td>不要（誰でも閲覧可）</td><td>Shopify 管理画面のログインが必要な場合あり</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tip: ブログ記事内にショートコードで商品情報を埋め込む -->
+    <div id="tip_blog_shortcode" class="page">
+      <div class="page-header">
+        <div class="breadcrumb">Wiki / Tips / ブログ記事内にショートコードで商品情報を埋め込む</div>
+        <h2>💡 ブログ記事内にショートコードで商品情報を埋め込む</h2>
+        <p>クライアントからの問い合わせをもとに調査した結果のまとめです。ブログ記事のエディタ内に短いコードを書くだけで、商品カードやリンクボタンを自動表示できる仕組みです。アップセル提案にも使える機能です。</p>
+      </div>
+
+      <div class="section">
+        <h3>背景：問い合わせ内容</h3>
+        <div class="info-box">💡 「ブログ機能のエディタ内にショートコードを埋め込み、リンクボタンやブログカードなどを表示させたい」というクライアント要望が発端。参考記事として <a href="https://www.metaphase.co.jp/blog/65.html" target="_blank" style="color:var(--accent);">metaphase.co.jp の解説記事</a> が共有された。</div>
+      </div>
+
+      <div class="section">
+        <h3>調査結果：実装可否</h3>
+        <div style="background:rgba(61,214,140,0.07);border:1px solid rgba(61,214,140,0.3);border-radius:10px;padding:16px 20px;font-size:13px;">
+          <p style="color:#3dd68c;font-weight:700;margin-bottom:8px;">✅ 実装可能</p>
+          <p style="color:var(--muted);">開発ストアでの動作確認により、ブログ記事本文へのショートコード埋め込みによる商品情報表示が可能であることを確認済み。ただし参考記事のソースの精査は別途必要。</p>
+        </div>
+
+        <div class="section-divider" style="margin-top:20px;">動作確認環境</div>
+        <table class="file-table">
+          <thead><tr><th>項目</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td>テスト記事（管理画面）</td><td class="filename" style="font-size:12px;">admin.shopify.com/store/abilive-demo2/content/articles/587490492653</td></tr>
+            <tr><td>プレビュー</td><td class="filename" style="font-size:12px;">abilive-demo2.myshopify.com/blogs/news/test</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>使い方</h3>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">ブログ記事の<strong>HTMLモード</strong>で以下のように記述する。</p>
+        <div class="code-block">[product_in_blog handle="商品ハンドル"]</div>
+
+        <div style="background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:10px;padding:14px 18px;font-size:13px;margin-top:16px;">
+          <p style="color:#ff6b6b;font-weight:700;margin-bottom:8px;">⚠️ 日本語ハンドルは使用不可</p>
+          <p style="color:var(--muted);">英数字・ハイフンのみ使用可能。商品管理画面でハンドルを英数字に手動変更してから使用すること。</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>表示内容のカスタマイズ</h3>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">表示できる商品情報はあらかじめ Liquid 側で定義する。主に使用可能なデータ：</p>
+        <table class="file-table">
+          <thead><tr><th>Liquid プロパティ</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td class="filename">product.title</td><td>商品名</td></tr>
+            <tr><td class="filename">product.price</td><td>価格</td></tr>
+            <tr><td class="filename">product.images</td><td>商品画像</td></tr>
+            <tr><td class="filename">product.url</td><td>商品ページURL</td></tr>
+            <tr><td class="filename">product.description</td><td>商品説明</td></tr>
+            <tr><td class="filename">product.available</td><td>在庫状態</td></tr>
+            <tr><td class="filename">product.vendor</td><td>ブランド名</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>今後の対応事項</h3>
+        <div style="background:rgba(91,141,239,0.07);border:1px solid rgba(91,141,239,0.3);border-radius:10px;padding:14px 18px;font-size:13px;">
+          <p style="color:#5b8def;font-weight:700;margin-bottom:8px;">📌 実装にあたっての注意</p>
+          <p style="color:var(--muted);">この調査時点では参照記事のソースをほぼ流用したのみ。実際の実装にあたっては <strong>abi テンプレートの構成に合わせて修正が必要</strong>（例：abi-component__ の命名規則に揃える、product-price 表示は abi-component__product-price.liquid に寄せる、など）。</p>
+        </div>
+      </div>
+    </div>
+
   </main>
 </div>
 
@@ -1491,9 +1795,145 @@ show = true  かつ  main_text = blank  かつ  sub_text = blank`
   function show(id, el) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    el.classList.add('active');
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+    if (el) el.classList.add('active');
+    closeSearch();
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
+
+  function findNavEl(id) {
+    return document.querySelector(`.nav-item[onclick*="'${id}'"]`);
+  }
+
+  // ─── 検索機能 ───
+  let searchIndex = [];
+
+  function buildSearchIndex() {
+    const navMap = {};
+    document.querySelectorAll('.nav-item').forEach(a => {
+      const m = a.getAttribute('onclick').match(/show\('([^']+)'/);
+      if (m) navMap[m[1]] = a.textContent.trim();
+    });
+
+    document.querySelectorAll('.page').forEach(page => {
+      const id = page.id;
+      if (id === 'home') return;
+      const titleEl = page.querySelector('.page-header h2');
+      const pageTitle = navMap[id] || (titleEl ? titleEl.textContent.trim() : id);
+
+      // セクション単位でインデックス化（h3単位で分割）
+      const blocks = [];
+      const sections = page.querySelectorAll('.section, .page-header');
+      sections.forEach(sec => {
+        const h3 = sec.querySelector('h3');
+        const heading = h3 ? h3.textContent.trim() : '';
+        const text = sec.textContent.replace(/\s+/g, ' ').trim();
+        if (text) blocks.push({ heading, text });
+      });
+      if (blocks.length === 0) {
+        blocks.push({ heading: '', text: page.textContent.replace(/\s+/g, ' ').trim() });
+      }
+
+      blocks.forEach(b => {
+        searchIndex.push({ pageId: id, pageTitle, heading: b.heading, text: b.text });
+      });
+    });
+  }
+
+  function escRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  function highlightSnippet(text, query) {
+    const idx = text.toLowerCase().indexOf(query.toLowerCase());
+    if (idx === -1) return text.slice(0, 80);
+    const start = Math.max(0, idx - 30);
+    const end = Math.min(text.length, idx + query.length + 50);
+    let snippet = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+    const re = new RegExp(escRegExp(query), 'gi');
+    return snippet.replace(re, m => `<mark>${m}</mark>`);
+  }
+
+  let searchResultEls = [];
+  let selectedSearchIdx = -1;
+
+  function onSearchInput(value) {
+    const box = document.getElementById('searchResults');
+    const q = value.trim();
+    selectedSearchIdx = -1;
+
+    if (!q) { box.classList.remove('open'); box.innerHTML = ''; return; }
+    if (searchIndex.length === 0) buildSearchIndex();
+
+    const qLower = q.toLowerCase();
+    const matches = searchIndex.filter(item =>
+      item.text.toLowerCase().includes(qLower) || item.pageTitle.toLowerCase().includes(qLower)
+    ).slice(0, 30);
+
+    if (matches.length === 0) {
+      box.innerHTML = '<div class="search-empty">一致する結果がありません</div>';
+      box.classList.add('open');
+      searchResultEls = [];
+      return;
+    }
+
+    box.innerHTML = matches.map((m, i) => `
+      <div class="search-result-item" data-page="${m.pageId}" data-idx="${i}">
+        <div class="search-result-page">${m.pageTitle}${m.heading ? ' › ' + m.heading : ''}</div>
+        <div class="search-result-snippet">${highlightSnippet(m.text, q)}</div>
+      </div>
+    `).join('');
+    box.classList.add('open');
+
+    searchResultEls = Array.from(box.querySelectorAll('.search-result-item'));
+    searchResultEls.forEach(el => {
+      el.addEventListener('click', () => {
+        const pageId = el.getAttribute('data-page');
+        show(pageId, findNavEl(pageId));
+        document.getElementById('searchInput').value = '';
+        closeSearch();
+      });
+    });
+  }
+
+  function onSearchKeydown(e) {
+    if (!searchResultEls.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedSearchIdx = Math.min(selectedSearchIdx + 1, searchResultEls.length - 1);
+      updateSelectedSearch();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedSearchIdx = Math.max(selectedSearchIdx - 1, 0);
+      updateSelectedSearch();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (selectedSearchIdx >= 0 && searchResultEls[selectedSearchIdx]) {
+        searchResultEls[selectedSearchIdx].click();
+      } else if (searchResultEls[0]) {
+        searchResultEls[0].click();
+      }
+    } else if (e.key === 'Escape') {
+      closeSearch();
+    }
+  }
+
+  function updateSelectedSearch() {
+    searchResultEls.forEach((el, i) => el.classList.toggle('selected', i === selectedSearchIdx));
+    if (searchResultEls[selectedSearchIdx]) {
+      searchResultEls[selectedSearchIdx].scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function closeSearch() {
+    const box = document.getElementById('searchResults');
+    if (box) { box.classList.remove('open'); }
+  }
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-wrap')) closeSearch();
+  });
+
+  window.addEventListener('DOMContentLoaded', buildSearchIndex);
 </script>
 </body>
 </html>
